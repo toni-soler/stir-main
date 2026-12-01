@@ -5,6 +5,7 @@
 name: stir-prod
 services:
   stir:
+    restart: unless-stopped
     environment:
       JAVA_TOOL_OPTIONS: -Xmx512m
       STIR_SITE_NAME: ${STIR_SITE_NAME:?Set STIR_SITE_NAME in .env for production}
@@ -18,6 +19,7 @@ services:
     # Loopback-only on purpose, same as dev: the reverse proxy is the only intended entry point.
     ports: ['127.0.0.1:${STIR_API_PORT:-8096}:8096']
   governed-verifier:
+    restart: unless-stopped
     # Registers and checks the Seven Keys' WebAuthn credentials: it must know the public site, or a hardware
     # key registered on the real domain is rejected as coming from the wrong origin.
     environment:
@@ -25,6 +27,7 @@ services:
       STIR_PUBLIC_BASE_URL: ${STIR_PUBLIC_BASE_URL:?Set STIR_PUBLIC_BASE_URL (https://...) in .env for production}
       STIR_WEBAUTHN_RP_ID: ${STIR_PUBLIC_HOSTNAME:?Set STIR_PUBLIC_HOSTNAME (the public domain, e.g. stir.es) in .env for production}
   shell:
+    restart: unless-stopped
     environment:
       JAVA_TOOL_OPTIONS: -Xmx512m
       IDAX_LOCAL_DEMO_ENABLED: "true"
@@ -34,8 +37,11 @@ services:
       SPRINGDOC_API_DOCS_ENABLED: "false"
       SPRINGDOC_SWAGGER_UI_ENABLED: "false"
   proxy:
+    restart: unless-stopped
     volumes:
       - ./deploy/Caddyfile.production:/etc/caddy/Caddyfile:ro
+      # Extra site blocks for applications co-hosted behind this proxy (DEPLOYMENT.md); empty by default.
+      - ./.local/caddy-sites:/etc/caddy/sites:ro
       - caddy_data:/data
       - caddy_config:/config
     environment:
@@ -58,15 +64,31 @@ services:
   # disabled above too). Disabling springdoc entirely (rather than touching any service's own
   # security filter chain) needs no vendor patch at all.
   ostris:
+    restart: unless-stopped
     environment:
       JAVA_TOOL_OPTIONS: -Xmx512m
       SPRINGDOC_API_DOCS_ENABLED: "false"
       SPRINGDOC_SWAGGER_UI_ENABLED: "false"
   ledger:
+    restart: unless-stopped
     environment:
       JAVA_TOOL_OPTIONS: -Xmx512m
       SPRINGDOC_API_DOCS_ENABLED: "false"
       SPRINGDOC_SWAGGER_UI_ENABLED: "false"
+  # Long-running services come back on their own after a reboot or a Docker restart. The one-shot
+  # migration/provisioning jobs are deliberately left without a restart policy.
+  postgres:
+    restart: unless-stopped
+  stir-audit-verifier:
+    restart: unless-stopped
+  stir-ui:
+    restart: unless-stopped
+  minio:
+    restart: unless-stopped
+  ostris-ui:
+    restart: unless-stopped
+  ledger-ui:
+    restart: unless-stopped
 volumes:
   caddy_data: {}
   caddy_config: {}

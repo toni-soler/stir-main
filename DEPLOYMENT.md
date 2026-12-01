@@ -34,7 +34,36 @@ public self-registration form - see stir-doc/VALIDATION.md's 0.5 section for why
 first public beta as invitation-only: don't publish the login URL more widely than you intend to
 actually admit people.
 
-## Status
+## Co-hosting another application
+
+The production proxy owns ports 80/443, so an application that runs on the same host (its own
+Compose project) is published through it instead of starting a second proxy:
+
+1. Attach the application's public container to this stack's network: declare `stir-prod_edge` as an
+   external network in the application's Compose file.
+2. Put one file per application in `.local/caddy-sites/` (never versioned). It is imported at the end of
+   `deploy/Caddyfile.production`, so it can add the application's own hostname - Caddy issues and
+   renews its certificate like STIR's - and, when the application talks to STIR from inside the host,
+   an internal plain-HTTP site that reuses STIR's routes without publishing any port:
+
+   ```
+   app.example.org {
+     encode zstd gzip
+     header Strict-Transport-Security "max-age=31536000"
+     reverse_proxy app-edge:8080
+   }
+   :8088 {
+     import stir_routes
+   }
+   ```
+3. Point the application's DNS at this host, then `docker compose -f compose.yml -f compose.production.yml up -d proxy`.
+
+With no file in `.local/caddy-sites/`, the proxy serves STIR alone, exactly as before.
+
+Every long-running service has `restart: unless-stopped` in `compose.production.yml`: after a reboot or a
+Docker restart the stack comes back by itself. The one-shot migration and provisioning jobs run only on
+`up`.
+
 
 `python scripts/status.py` - per-service health, disk space, Postgres/object-storage
 reachability, backup count. Read-only.
