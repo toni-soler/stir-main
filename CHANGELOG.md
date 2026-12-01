@@ -1,5 +1,9 @@
 # Changelog
 
+## Platform administrator refusal E2E
+
+`scripts/platform_admin_refusal_e2e.py`: the superuser's write is refused with 403 `PLATFORM_ADMIN_NOT_PARTICIPANT` (never a 500) while the workspace owner's succeeds; in the browser the superuser sees the notice and the owner does not.
+
 ## Production: restart after a reboot; co-hosted applications behind the same proxy
 
 No service had a restart policy: after a reboot or a Docker restart a production stack stayed down until someone ran it again. Every long-running service now has `restart: unless-stopped` in `compose.production.yml`; the one-shot migration and provisioning jobs do not. The production Caddyfile keeps STIR's routes in a `stir_routes` snippet and imports `.local/caddy-sites/*.caddy` (never versioned), so another application on the same host can publish its own hostname, with its own certificate, and reach STIR internally. With no file there, nothing changes. DEPLOYMENT.md, "Co-hosting another application".
