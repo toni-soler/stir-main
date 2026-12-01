@@ -3,11 +3,11 @@
 # manual cert handling), and an automatic HTTP->HTTPS redirect (Caddy's default behavior for any
 # site block whose address is a real hostname, not ":PORT"). Certificate/account state lives in
 # the caddy_data volume - never versioned, never rebuilt away.
-{$STIR_PUBLIC_HOSTNAME} {
-  encode zstd gzip
-  header {
-    Strict-Transport-Security "max-age=31536000; includeSubDomains"
-  }
+#
+# The routes are a snippet so a co-hosted application can reach STIR without going back out through
+# the public address: see "Co-hosting another application" in DEPLOYMENT.md. Every file
+# .local/caddy-sites/*.caddy is imported at the end; with none, nothing changes.
+(stir_routes) {
   handle /extensions/stir/* {
     reverse_proxy stir-ui:80
   }
@@ -37,3 +37,13 @@
     reverse_proxy shell:8080
   }
 }
+
+{$STIR_PUBLIC_HOSTNAME} {
+  encode zstd gzip
+  header {
+    Strict-Transport-Security "max-age=31536000; includeSubDomains"
+  }
+  import stir_routes
+}
+
+import sites/*.caddy
