@@ -13,5 +13,7 @@ services:
       SPRING_MAIL_PORT: "1025"
       SPRING_MAIL_USERNAME: ""
       IDAX_MAIL_FROM: welcome@stir.test
+      IDAX_WELCOME_PRODUCT_NAME: Mailbox Test Market
+      IDAX_WELCOME_ACCENT_COLOR: "#1f4a2c"
       STIR_MAIL_SMTP_AUTH: "false"
       STIR_MAIL_STARTTLS: "false"

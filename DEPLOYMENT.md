@@ -89,8 +89,9 @@ proves it.
 
 ## Welcome email
 
-Off by default. When it is on, creating a LOCAL user from **Users** emails them their sign-in details, exactly as
-IDAX does (the IDAX Core's own welcome email: the address, a temporary password and the sign-in link). The password
+Off by default. When it is on, creating a LOCAL user from **Users** emails them their sign-in details, as IDAX does
+(sent by the IDAX Core after the user is saved; the message is the Shell's: the address, a temporary password, the
+sign-in link and where to change the password). The password
 field may then be left empty: the Core generates a temporary one and only the email tells it (with welcome emails off,
 an empty password is refused). The person replaces it under **My account → Change password** (at least 10
 characters).
@@ -104,16 +105,27 @@ characters).
    STIR_MAIL_ENABLED=true
    STIR_MAIL_HOST=mail.example.org
    STIR_MAIL_PORT=587                  # STARTTLS; it is required unless STIR_MAIL_STARTTLS=false
-   STIR_MAIL_USERNAME=admin@example.org
+   STIR_MAIL_USERNAME=admin@example.org  # the SMTP login, which is not always the address: Virtualmin, for
+                                         # instance, signs admin@example.org in as admin.example.org
    STIR_MAIL_FROM=admin@example.org    # defaults to the username
    STIR_MAIL_FROM_NAME=STIR            # defaults to STIR_SITE_NAME
    STIR_MAIL_LOGIN_URL=https://...     # the link in the email; defaults to STIR_PUBLIC_BASE_URL
    STIR_MAIL_WELCOME_BCC=              # optional copy of every welcome email
+   STIR_MAIL_PRODUCT_NAME=             # "Bienvenido a ..."; defaults to STIR_SITE_NAME
+   STIR_MAIL_ACCENT_COLOR=             # heading colour, #hex
+   STIR_MAIL_PASSWORD_HINT=            # where the temporary password is changed; defaults to the Shell's My account
    ```
+   A front end of its own (a market built on STIR, say) points the link at itself with `STIR_MAIL_LOGIN_URL` and says
+   where it changes passwords with `STIR_MAIL_PASSWORD_HINT`.
 3. Recreate the Shell: `docker compose -f compose.yml -f compose.production.yml up -d shell`.
 
 The email is sent after the user is saved; if the SMTP server cannot be reached the Core retries a few times and
-logs the failure, and the user still exists (give them a password by hand then). `scripts/welcome_email_e2e.py`
+logs the failure, and the user still exists (give them a password by hand then). A wrong SMTP login shows in
+`docker logs <project>-shell-1` as `535 ... authentication failed`.
+
+The email is only sent when the account is new. Removing a user ends their membership but keeps the account and its
+password, so adding them back with an empty password is refused ("this person already had an account"): set a
+password for them instead. `scripts/welcome_email_e2e.py`
 proves the flow against an isolated stack with the test-only mailbox `deploy/compose.mail-sink.yml`.
 
 ## Status
