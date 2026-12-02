@@ -1,5 +1,9 @@
 # Changelog
 
+## Turn on your own two-step sign-in from My account
+
+The idax-shell pin moves to the release with **My account** (`/api/shell/v1/me/mfa`): anyone, the platform superuser included, turns on their own two-step sign-in, gets one-time recovery codes, and turns it off with the password and a code. The Core never forces it on a superuser, so this is how that account is protected. `scripts/account_two_step_e2e.py`.
+
 ## Two-step sign-in can be turned on per instance
 
 `initialize.py` creates `.local/secrets/mfa_encryption_key` (32 random bytes, base64; never regenerated), the Shell receives it as a secret, and `STIR_MFA_ENABLED=true` in `.env` turns two-step sign-in on (off by default: nothing changes until then). A workspace then requires it through its `mfa_required` flag. DEPLOYMENT.md, "Two-step sign-in" (and its "Status" heading, lost in the previous change, is back); `scripts/two_step_sign_in_e2e.py`.
