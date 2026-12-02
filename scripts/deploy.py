@@ -1,7 +1,10 @@
 """Deploy a new version of the stack (section 16/17 of the 0.5 brief): build -> migrate
 (automatic - the existing core-migrations/module-migrations/runtime-provision dependency chain
-runs on every `up -d`) -> recreate services -> health check -> non-destructive smoke -> rollback
+runs on every `up -d`) -> recreate services -> health check -> smoke check -> rollback
 to the previous images if anything is unhealthy or the smoke fails. Never touches volumes.
+
+The smoke check is smoke.py in development (it creates a role, a participant and a listing) and the
+read-only prod_smoke.py in production (it signs no one in and writes nothing).
 
 Usage:
   python scripts/deploy.py            # development compose project
@@ -78,8 +81,9 @@ def main():
         rollback(previous_tags)
         raise SystemExit('Deploy FAILED: services did not reach healthy. Rolled back where possible.')
 
-    print('Healthy. Running a non-destructive smoke check...')
-    smoke = subprocess.run([sys.executable, 'scripts/smoke.py'], cwd=ROOT)
+    check = 'scripts/prod_smoke.py' if PROD else 'scripts/smoke.py'
+    print(f'Healthy. Running {check}...')
+    smoke = subprocess.run([sys.executable, check], cwd=ROOT)
     if smoke.returncode != 0:
         rollback(previous_tags)
         raise SystemExit('Deploy FAILED: post-deploy smoke check failed. Rolled back where possible.')

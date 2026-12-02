@@ -23,7 +23,10 @@ module's internals to run these. All commands run from this directory (`stir-mai
    ```
 5. `docker compose -f compose.yml -f compose.production.yml up -d`
 6. Wait for health: `python scripts/status.py` until every service reads `OK`.
-7. `python scripts/smoke.py` - confirms the deployment actually works end to end.
+7. `python scripts/prod_smoke.py` - read-only check that the site is up: services ready, page and bundles
+   load, protected routes refuse callers without a session. It signs no one in and writes nothing.
+   (`scripts/smoke.py` is the development smoke test: it creates a role, a participant and a listing, so it
+   refuses to run on a production host.)
 8. Set up the backup cron job (see Backup below).
 
 The FIRST admin account (email/tenant from `.env` above) is provisioned automatically on first
@@ -98,8 +101,8 @@ sibling repo present next to it (`stir-frontend`, `stir-backend`, `stir-doc`) â†
 `initialize.py` (re-pins `vendor/` to whatever `upstream.lock.json` now says, self-healing a
 stale checkout, and reapplies the reviewed patches) â†’ `deploy.py [--prod]`. Refuses to pull over
 any repo with uncommitted tracked changes (untracked files, e.g. review notes, don't block it).
-In production it reads `STIR_PUBLIC_BASE_URL`/`STIR_ADMIN_EMAIL` from `.env` to point the
-post-deploy smoke check at the real site instead of the dev-only defaults.
+In production it reads `STIR_PUBLIC_BASE_URL` from `.env` and the post-deploy check is the read-only
+`prod_smoke.py` against the real site: no sign-in, no role, user or listing is created.
 
 `python scripts/deploy.py --prod` (or no `--prod` for the dev stack) alone - skip the git
 pulls/re-pin and just rebuild+redeploy whatever is already checked out - builds, recreates
