@@ -1,6 +1,6 @@
 {
   "idax-core-runtime": {"url":"https://github.com/toni-soler/idax-core-runtime.git","commit":"e281d37674ce3dabe380175720646ff213dec11f"},
-  "idax-shell": {"url":"https://github.com/toni-soler/idax-shell.git","commit":"ad27c111ca7bcb9a896746ad4fb00d2bd2a285a2"},
+  "idax-shell": {"url":"https://github.com/toni-soler/idax-shell.git","commit":"7415784440e82ddf338e21487abb1ec03788e767"},
   "idax-ledger": {"url":"https://github.com/toni-soler/idax-ledger.git","commit":"ca177144763be2c5ea1e3922aa553084596a2f63"},
   "ostris": {"url":"https://github.com/toni-soler/ostris.git","commit":"f00b24413aa227ba26e31d5a886a6c15f98944bf"}
 }
