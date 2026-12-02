@@ -79,7 +79,9 @@ Off by default. To offer it on an instance:
 
 From then on each member of that workspace sets up an authenticator app on their next sign-in (and keeps the
 one-time recovery codes it shows), then enters a code every time. The platform superuser is exempt from the forced
-setup (an IDAX Core rule): protect that account with a long, unique password and use it only to manage workspaces.
+setup (an IDAX Core rule), so it must turn it on itself: sign in, open **My account** from the avatar and turn on
+two-step sign-in. Anyone can do the same for their own account, in any workspace. `scripts/account_two_step_e2e.py`
+proves it.
 `scripts/two_step_sign_in_e2e.py` proves the flow against an isolated stack started with `STIR_MFA_ENABLED=true`.
 
 ## Status
