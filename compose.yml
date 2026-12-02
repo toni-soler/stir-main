@@ -139,10 +139,22 @@ services:
       EXTENSION_MANIFEST: file:/app/extensions.json
       # Two-step sign-in (TOTP), off unless STIR_MFA_ENABLED=true; the key comes from the mfa_encryption_key secret.
       IDAX_SECURITY_MFA_ENABLED: ${STIR_MFA_ENABLED:-false}
+      # Welcome email with a temporary password when an administrator creates a LOCAL user (IDAX Core's own mail
+      # delivery). Off unless STIR_MAIL_ENABLED=true; the SMTP password is the mail_password secret (DEPLOYMENT.md).
+      IDAX_MAIL_ENABLED: ${STIR_MAIL_ENABLED:-false}
+      SPRING_MAIL_HOST: ${STIR_MAIL_HOST:-localhost}
+      SPRING_MAIL_PORT: ${STIR_MAIL_PORT:-587}
+      SPRING_MAIL_USERNAME: ${STIR_MAIL_USERNAME:-}
+      IDAX_MAIL_FROM: ${STIR_MAIL_FROM:-${STIR_MAIL_USERNAME:-}}
+      IDAX_MAIL_FROM_NAME: ${STIR_MAIL_FROM_NAME:-${STIR_SITE_NAME:-STIR}}
+      IDAX_MAIL_FRONTEND_URL: ${STIR_MAIL_LOGIN_URL:-${STIR_PUBLIC_BASE_URL:-http://localhost:8089}}
+      IDAX_MAIL_USER_WELCOME_BCC: ${STIR_MAIL_WELCOME_BCC:-}
+      STIR_MAIL_SMTP_AUTH: ${STIR_MAIL_SMTP_AUTH:-true}
+      STIR_MAIL_STARTTLS: ${STIR_MAIL_STARTTLS:-true}
     volumes:
       - ./deploy/run-shell.sh:/app/run-shell.sh:ro
       - ./deploy/extensions.json:/app/extensions.json:ro
-    secrets: [runtime_password, jwt_private_key, jwt_public_key, bootstrap_token, login_password, mfa_encryption_key]
+    secrets: [runtime_password, jwt_private_key, jwt_public_key, bootstrap_token, login_password, mfa_encryption_key, mail_password]
     depends_on:
       runtime-provision: {condition: service_completed_successfully}
     networks: [edge, data]
@@ -296,3 +308,4 @@ secrets:
   stir_auditor_password: {file: ./.local/secrets/stir_auditor_password}
   governed_verifier_password: {file: ./.local/secrets/governed_verifier_password}
   mfa_encryption_key: {file: ./.local/secrets/mfa_encryption_key}
+  mail_password: {file: ./.local/secrets/mail_password}

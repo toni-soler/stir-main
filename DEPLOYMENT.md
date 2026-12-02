@@ -87,6 +87,35 @@ two-step sign-in. Anyone can do the same for their own account, in any workspace
 proves it.
 `scripts/two_step_sign_in_e2e.py` proves the flow against an isolated stack started with `STIR_MFA_ENABLED=true`.
 
+## Welcome email
+
+Off by default. When it is on, creating a LOCAL user from **Users** emails them their sign-in details, exactly as
+IDAX does (the IDAX Core's own welcome email: the address, a temporary password and the sign-in link). The password
+field may then be left empty: the Core generates a temporary one and only the email tells it (with welcome emails off,
+an empty password is refused). The person replaces it under **My account → Change password** (at least 10
+characters).
+
+1. `python scripts/initialize.py` creates an empty `.local/secrets/mail_password`. Write the SMTP password into it
+   without it ever appearing on screen or in the shell history:
+   `read -rs P && printf '%s' "$P" > .local/secrets/mail_password && unset P`. It is a secret like the others:
+   `backup.py` does not copy it.
+2. In `.env`:
+   ```
+   STIR_MAIL_ENABLED=true
+   STIR_MAIL_HOST=mail.example.org
+   STIR_MAIL_PORT=587                  # STARTTLS; it is required unless STIR_MAIL_STARTTLS=false
+   STIR_MAIL_USERNAME=admin@example.org
+   STIR_MAIL_FROM=admin@example.org    # defaults to the username
+   STIR_MAIL_FROM_NAME=STIR            # defaults to STIR_SITE_NAME
+   STIR_MAIL_LOGIN_URL=https://...     # the link in the email; defaults to STIR_PUBLIC_BASE_URL
+   STIR_MAIL_WELCOME_BCC=              # optional copy of every welcome email
+   ```
+3. Recreate the Shell: `docker compose -f compose.yml -f compose.production.yml up -d shell`.
+
+The email is sent after the user is saved; if the SMTP server cannot be reached the Core retries a few times and
+logs the failure, and the user still exists (give them a password by hand then). `scripts/welcome_email_e2e.py`
+proves the flow against an isolated stack with the test-only mailbox `deploy/compose.mail-sink.yml`.
+
 ## Status
 
 `python scripts/status.py` - per-service health, disk space, Postgres/object-storage
