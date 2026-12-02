@@ -66,6 +66,10 @@ def main():
     mfa_key = secret_dir / 'mfa_encryption_key'
     if not mfa_key.exists(): mfa_key.write_text(base64.b64encode(secrets.token_bytes(32)).decode(), encoding='utf-8')
     if os.name != 'nt': mfa_key.chmod(0o644)
+    # SMTP password for welcome emails (DEPLOYMENT.md, "Welcome email"). Created empty; the operator writes it. Kept.
+    mail_password = secret_dir / 'mail_password'
+    if not mail_password.exists(): mail_password.write_text('', encoding='utf-8')
+    if os.name != 'nt': mail_password.chmod(0o644)
     private = secret_dir / 'jwt_private_key'
     public = secret_dir / 'jwt_public_key'
     if not private.exists(): run(openssl, 'genpkey', '-algorithm', 'RSA', '-pkeyopt', 'rsa_keygen_bits:3072', '-out', str(private))

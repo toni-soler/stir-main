@@ -1,0 +1,17 @@
+# Test-only overlay: a local SMTP mailbox (Mailpit) for scripts/welcome_email_e2e.py. Never use in production.
+# Its web/API port is published on loopback only, so the script can read what the Shell sent.
+services:
+  mailpit:
+    image: axllent/mailpit:v1.21
+    ports:
+      - "127.0.0.1:${STIR_MAILPIT_PORT:-8025}:8025"
+    networks: [data, edge]
+  shell:
+    environment:
+      IDAX_MAIL_ENABLED: "true"
+      SPRING_MAIL_HOST: mailpit
+      SPRING_MAIL_PORT: "1025"
+      SPRING_MAIL_USERNAME: ""
+      IDAX_MAIL_FROM: welcome@stir.test
+      STIR_MAIL_SMTP_AUTH: "false"
+      STIR_MAIL_STARTTLS: "false"
