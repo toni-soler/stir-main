@@ -64,6 +64,25 @@ Every long-running service has `restart: unless-stopped` in `compose.production.
 Docker restart the stack comes back by itself. The one-shot migration and provisioning jobs run only on
 `up`.
 
+## Two-step sign-in
+
+Off by default. To offer it on an instance:
+
+1. `python scripts/initialize.py` (once) creates `.local/secrets/mfa_encryption_key`, which encrypts each person's
+   authenticator secret at rest. **Keep it with the other secrets and never regenerate it**: with another key every
+   enrolled authenticator stops working. `backup.py` does not copy `.local/secrets/`; keep a copy of that directory
+   somewhere safe and separate.
+2. Add `STIR_MFA_ENABLED=true` to `.env` and recreate the Shell:
+   `docker compose -f compose.yml -f compose.production.yml up -d shell`.
+3. Require it per workspace. There is no screen for this yet; on the host:
+   `docker compose -f compose.yml -f compose.production.yml exec postgres psql -U postgres -d idax -c "update idax_core.tenant set mfa_required=true where code='<workspace code>'"`.
+
+From then on each member of that workspace sets up an authenticator app on their next sign-in (and keeps the
+one-time recovery codes it shows), then enters a code every time. The platform superuser is exempt from the forced
+setup (an IDAX Core rule): protect that account with a long, unique password and use it only to manage workspaces.
+`scripts/two_step_sign_in_e2e.py` proves the flow against an isolated stack started with `STIR_MFA_ENABLED=true`.
+
+## Status
 
 `python scripts/status.py` - per-service health, disk space, Postgres/object-storage
 reachability, backup count. Read-only.

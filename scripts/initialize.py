@@ -2,6 +2,7 @@
 from pathlib import Path
 import json
 import os
+import base64
 import secrets
 import shutil
 import subprocess
@@ -60,6 +61,11 @@ def main():
         candidate = Path(os.environ.get('ProgramFiles', '')) / 'Git/usr/bin/openssl.exe'
         if candidate.exists(): openssl = str(candidate)
     if not openssl: raise SystemExit('OpenSSL is required for local RSA keys')
+    # Encrypts each person's TOTP secret at rest (two-step sign-in, DEPLOYMENT.md). 32 random bytes, base64. Never
+    # regenerated: with a new key every enrolled authenticator would stop working.
+    mfa_key = secret_dir / 'mfa_encryption_key'
+    if not mfa_key.exists(): mfa_key.write_text(base64.b64encode(secrets.token_bytes(32)).decode(), encoding='utf-8')
+    if os.name != 'nt': mfa_key.chmod(0o644)
     private = secret_dir / 'jwt_private_key'
     public = secret_dir / 'jwt_public_key'
     if not private.exists(): run(openssl, 'genpkey', '-algorithm', 'RSA', '-pkeyopt', 'rsa_keygen_bits:3072', '-out', str(private))
