@@ -1,4 +1,7 @@
-"""Real HTTP listing smoke test against the isolated local development instance."""
+"""Real HTTP listing smoke test against the isolated local development instance.
+
+It writes: a role, a participant and a listing. On a production host use the read-only prod_smoke.py instead.
+"""
 from pathlib import Path
 import json
 import os
@@ -22,6 +25,9 @@ def request(path,method='GET',body=None,token=None,expected=200,extra_headers=No
     return json.loads(data) if data else None
 
 def main():
+    if (ROOT/'.local/production').exists() and os.environ.get('STIR_SMOKE_ALLOW_WRITES')!='1':
+        raise SystemExit('smoke.py writes a role, a participant and a listing; this is a production host. '
+                         'Use scripts/prod_smoke.py (read-only), or set STIR_SMOKE_ALLOW_WRITES=1 if you really mean it.')
     login_email=os.environ.get('STIR_TEST_LOGIN_EMAIL','admin@stir.test')
     request('/actuator/health/readiness')
     session=request('/api/shell/v1/auth/login','POST',{'email':login_email,'password':(ROOT/'.local/secrets/login_password').read_text().strip()})
@@ -57,6 +63,6 @@ def main():
     request(base+'/'+listing['id'],'PUT',{**payload,'version':closed['version']},token,409)
     request(base+'?size=1000',token=token,expected=400)
     print('PASS: login, tenant, auth 401, catalogs, create/read/filter/edit, stale update 409, close, closed edit 409, bounded pagination.')
-    print('Created one closed smoke listing in the local development database.')
+    print(f'Created a smoke role, a smoke participant and one closed smoke listing at {BASE}.')
 
 if __name__=='__main__':main()

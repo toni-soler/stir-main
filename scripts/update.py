@@ -73,15 +73,11 @@ def main():
     print(f"--- deploy.py{' --prod' if PROD else ''}: build, recreate, health check, smoke check ---")
     deploy_env = dict(os.environ)
     if PROD:
-        # smoke.py (invoked by deploy.py) defaults to the dev-only proxy port and the dev
-        # bootstrap login - neither exists in production. Derive the real ones from .env so the
-        # operator does not have to export them by hand before every run.
+        # deploy.py --prod runs the read-only prod_smoke.py against the real site (no login, no writes).
         base_url = read_env('STIR_PUBLIC_BASE_URL')
-        admin_email = read_env('STIR_ADMIN_EMAIL')
-        if not base_url or not admin_email:
-            raise SystemExit('--prod needs STIR_PUBLIC_BASE_URL and STIR_ADMIN_EMAIL set in .env for the post-deploy smoke check.')
+        if not base_url:
+            raise SystemExit('--prod needs STIR_PUBLIC_BASE_URL set in .env for the post-deploy check.')
         deploy_env['STIR_TEST_URL'] = base_url
-        deploy_env['STIR_TEST_LOGIN_EMAIL'] = admin_email
     run(sys.executable, 'scripts/deploy.py', *(['--prod'] if PROD else []), env=deploy_env)
 
     print('Update complete.')
