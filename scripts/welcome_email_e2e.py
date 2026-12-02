@@ -66,6 +66,9 @@ def main():
     temporary = re.search(r'Contraseña temporal:</strong>\s*([^<\s]+)', html)
     check('the welcome email reaches the new address with the sign-in link and a temporary password',
           temporary and f'href="{LOGIN_URL}"' in html and [to['Address'] for to in message['To']] == [email])
+    check('the email names the configured product in the subject and the heading, in its colour, and not IDAX',
+          message.get('Subject') == 'Bienvenido a Mailbox Test Market' and 'color:#1f4a2c' in html
+          and 'Bienvenido a Mailbox Test Market' in html and 'IDAX' not in html)
     temporary = temporary.group(1)
     session = login(email, temporary)
     check('the temporary password signs in', session.get('accessToken'))
@@ -80,6 +83,16 @@ def main():
     request(SHELL + '/me/password', 'POST', {'currentPassword': temporary, 'newPassword': chosen}, me, 204)
     login(email, temporary, expected=401)
     check('after the change the temporary password no longer signs in and the new one does', login(email, chosen).get('accessToken'))
+
+    # Removing a user only ends the membership: adding them back with an empty password would keep the old one and
+    # send nothing, so it is refused; with a password it works.
+    user_id = session['user']['id']
+    request(f'{SHELL}/tenants/{tenant}/users/{user_id}', 'DELETE', token=token, expected=(200, 204))
+    again = request(f'{SHELL}/tenants/{tenant}/users', 'POST', {'email': email, 'subject': email, 'displayName': 'Eva Again',
+                    'authProvider': 'local', 'role': 'user', 'enabled': True}, token, expected=409)
+    check('adding back a removed user with an empty password is refused', again.get('message') == 'USER_EXISTS_SET_PASSWORD')
+    request(f'{SHELL}/tenants/{tenant}/users', 'POST', {'email': email, 'subject': email, 'displayName': 'Eva Welcome',
+            'authProvider': 'local', 'role': 'user', 'enabled': True, 'password': 'Readded-' + secrets.token_urlsafe(9)}, token, expected=(200, 201))
 
     final = 'Eva-' + secrets.token_urlsafe(12)
     errors = []

@@ -149,6 +149,11 @@ services:
       IDAX_MAIL_FROM_NAME: ${STIR_MAIL_FROM_NAME:-${STIR_SITE_NAME:-STIR}}
       IDAX_MAIL_FRONTEND_URL: ${STIR_MAIL_LOGIN_URL:-${STIR_PUBLIC_BASE_URL:-http://localhost:8089}}
       IDAX_MAIL_USER_WELCOME_BCC: ${STIR_MAIL_WELCOME_BCC:-}
+      # How the welcome email presents the product it signs into (the Shell's own message): name, heading colour and
+      # where the temporary password is changed. Empty colour/hint keep the Shell's defaults.
+      IDAX_WELCOME_PRODUCT_NAME: ${STIR_MAIL_PRODUCT_NAME:-${STIR_SITE_NAME:-STIR}}
+      IDAX_WELCOME_ACCENT_COLOR: "${STIR_MAIL_ACCENT_COLOR:-}"
+      IDAX_WELCOME_PASSWORD_HINT: "${STIR_MAIL_PASSWORD_HINT:-}"
       STIR_MAIL_SMTP_AUTH: ${STIR_MAIL_SMTP_AUTH:-true}
       STIR_MAIL_STARTTLS: ${STIR_MAIL_STARTTLS:-true}
     volumes:
