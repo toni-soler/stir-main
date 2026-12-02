@@ -11,6 +11,7 @@ STIR_TEST_URL (smoke.BASE) is the stack; STIR_MAILPIT_URL (default http://127.0.
 3. Browser (Spanish): the new user opens My account from the avatar, changes the password with the rendered form and
    sees the confirmation; the new password signs in.
 """
+import html as htmllib
 import json
 import os
 import re
@@ -69,7 +70,7 @@ def main():
     check('the email names the configured product in the subject and the heading, in its colour, and not IDAX',
           message.get('Subject') == 'Bienvenido a Mailbox Test Market' and 'color:#1f4a2c' in html
           and 'Bienvenido a Mailbox Test Market' in html and 'IDAX' not in html)
-    temporary = temporary.group(1)
+    temporary = htmllib.unescape(temporary.group(1))  # the email is HTML: & arrives as &amp;
     session = login(email, temporary)
     check('the temporary password signs in', session.get('accessToken'))
     me = session['accessToken']
