@@ -119,11 +119,19 @@ example (daily at 03:15):
 ```
 Private browser signing keys are never part of any backup - they never leave the browser.
 
+**`backup.py` does not copy `.local/secrets/`.** Copy that whole directory off the host, somewhere safe and
+separate, after `initialize.py` first creates it and again whenever a file in it changes. It holds the database and
+service passwords, the session signing keys and `mfa_encryption_key`, which encrypts every enrolled authenticator
+secret: restore the data on a new host without the same key and everyone's authenticator codes stop working (see
+Two-step sign-in). A backup and its secrets are useless apart; keep them both.
+
 ## Restore
 
 `python scripts/restore.py .local/backups/<timestamp>` - **destructive**, replaces all current
 data. In production it requires typing the compose project name (`stir-prod`) to confirm; `--yes`
 alone is not honored there, so a copy-pasted dev command can never silently wipe live data.
+On a new host, put the saved `.local/secrets/` in place **before** the first `initialize.py` (it keeps existing
+secrets and only creates missing ones), so the restored data is read with the keys it was written with.
 
 ## Logs
 
