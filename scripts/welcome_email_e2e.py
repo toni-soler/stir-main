@@ -24,6 +24,8 @@ from smoke import BASE, ROOT, request
 
 SHELL = '/api/shell/v1'
 MAILPIT = os.environ.get('STIR_MAILPIT_URL', 'http://127.0.0.1:8025').rstrip('/')
+# The sign-in link the stack was started with (STIR_MAIL_LOGIN_URL, else STIR_PUBLIC_BASE_URL).
+LOGIN_URL = os.environ.get('STIR_MAIL_LOGIN_URL') or os.environ.get('STIR_PUBLIC_BASE_URL') or BASE.rstrip('/')
 
 
 def check(name, condition):
@@ -63,7 +65,7 @@ def main():
     html = message.get('HTML', '')
     temporary = re.search(r'Contraseña temporal:</strong>\s*([^<\s]+)', html)
     check('the welcome email reaches the new address with the sign-in link and a temporary password',
-          temporary and BASE.rstrip('/') in html and [to['Address'] for to in message['To']] == [email])
+          temporary and f'href="{LOGIN_URL}"' in html and [to['Address'] for to in message['To']] == [email])
     temporary = temporary.group(1)
     session = login(email, temporary)
     check('the temporary password signs in', session.get('accessToken'))
