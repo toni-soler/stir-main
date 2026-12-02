@@ -3,7 +3,8 @@ WORKDIR /src/frontend
 COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend ./
-COPY brand/idax ./public
+# the Shell's vite.config.js reads static brand assets from ../brand/idax (publicDir); copy them exactly there
+COPY brand/idax /src/brand/idax
 RUN npm test && npm run build
 FROM maven:3.9.9-eclipse-temurin-21 AS backend
 WORKDIR /src
