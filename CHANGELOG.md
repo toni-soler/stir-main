@@ -1,5 +1,9 @@
 # Changelog
 
+## Two-step sign-in can be turned on per instance
+
+`initialize.py` creates `.local/secrets/mfa_encryption_key` (32 random bytes, base64; never regenerated), the Shell receives it as a secret, and `STIR_MFA_ENABLED=true` in `.env` turns two-step sign-in on (off by default: nothing changes until then). A workspace then requires it through its `mfa_required` flag. DEPLOYMENT.md, "Two-step sign-in" (and its "Status" heading, lost in the previous change, is back); `scripts/two_step_sign_in_e2e.py`.
+
 ## Platform administrator refusal E2E
 
 `scripts/platform_admin_refusal_e2e.py`: the superuser's write is refused with 403 `PLATFORM_ADMIN_NOT_PARTICIPANT` (never a 500) while the workspace owner's succeeds; in the browser the superuser sees the notice and the owner does not.
