@@ -111,9 +111,12 @@ characters).
    STIR_MAIL_FROM_NAME=STIR            # defaults to STIR_SITE_NAME
    STIR_MAIL_LOGIN_URL=https://...     # the link in the email; defaults to STIR_PUBLIC_BASE_URL
    STIR_MAIL_WELCOME_BCC=              # optional copy of every welcome email
-   STIR_MAIL_PRODUCT_NAME=             # "Bienvenido a ..."; defaults to STIR_SITE_NAME
+   STIR_MAIL_PRODUCT_NAME=             # "Welcome to ..." in each language; defaults to STIR_SITE_NAME
    STIR_MAIL_ACCENT_COLOR=             # heading colour, #hex
-   STIR_MAIL_PASSWORD_HINT=            # where the temporary password is changed; defaults to the Shell's My account
+   STIR_MAIL_PASSWORD_HINT=            # where the temporary password is changed, per language
+                                       # ("es=Mi perfil → Cambiar contraseña|en=My profile → Change password|...");
+                                       # defaults to the Shell's My account
+   STIR_DEFAULT_LANGUAGE=es            # language for members with none chosen
    ```
    A front end of its own (a market built on STIR, say) points the link at itself with `STIR_MAIL_LOGIN_URL` and says
    where it changes passwords with `STIR_MAIL_PASSWORD_HINT`.
@@ -122,6 +125,10 @@ characters).
 The email is sent after the user is saved; if the SMTP server cannot be reached the Core retries a few times and
 logs the failure, and the user still exists (give them a password by hand then). A wrong SMTP login shows in
 `docker logs <project>-shell-1` as `535 ... authentication failed`.
+
+Every member has a language, chosen when they are created (preset to the administrator's) and changed by the member
+by picking another one in the interface while signed in. The welcome email, and every later communication, is
+written in it; members without one get `STIR_DEFAULT_LANGUAGE`.
 
 The email is only sent when the account is new. Removing a user ends their membership but keeps the account and its
 password, so adding them back with an empty password is refused ("this person already had an account"): set a
