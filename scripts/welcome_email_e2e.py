@@ -10,6 +10,8 @@ STIR_TEST_URL (smoke.BASE) is the stack; STIR_MAILPIT_URL (default http://127.0.
    refused (400); the right one changes it; the old password no longer signs in, the new one does.
 3. Browser (Spanish): the new user opens My account from the avatar, changes the password with the rendered form and
    sees the confirmation; the new password signs in.
+4. Language: a user created in English gets the welcome email in English (with the English password path); the list
+   shows their language; they change it to French themselves; signing in in a Spanish browser opens in French.
 """
 import html as htmllib
 import json
@@ -95,6 +97,30 @@ def main():
     request(f'{SHELL}/tenants/{tenant}/users', 'POST', {'email': email, 'subject': email, 'displayName': 'Eva Welcome',
             'authProvider': 'local', 'role': 'user', 'enabled': True, 'password': 'Readded-' + secrets.token_urlsafe(9)}, token, expected=(200, 201))
 
+    # A member's language: chosen on creation, it writes the welcome email; then it is theirs to change.
+    ann = f'welcome-en-{secrets.token_hex(4)}@stir.test'
+    bad = request(f'{SHELL}/tenants/{tenant}/users', 'POST', {'email': ann, 'subject': ann, 'displayName': 'Ann',
+                  'authProvider': 'local', 'role': 'user', 'enabled': True, 'language': 'klingon'}, token, expected=400)
+    check('an unknown language is refused before anything is created', bad.get('message') == 'UNSUPPORTED_LANGUAGE')
+    created = request(f'{SHELL}/tenants/{tenant}/users', 'POST', {'email': ann, 'subject': ann, 'displayName': 'Ann English',
+                      'authProvider': 'local', 'role': 'user', 'enabled': True, 'language': 'en-GB'}, token, expected=(200, 201))
+    check('the new member is created with English as their language', created.get('language') == 'en')
+    english = welcome_email(ann)
+    english_html = english.get('HTML', '')
+    ann_temporary = re.search(r'Temporary password:</strong>\s*([^<\s]+)', english_html)
+    check('a member created in English gets the welcome email in English, with the English password path',
+          english.get('Subject') == 'Welcome to Mailbox Test Market' and ann_temporary and 'Hello Ann English,' in english_html
+          and 'My profile → Change password' in english_html and 'Contraseña' not in english_html)
+    check('the users list shows each member\'s language',
+          next(row for row in request(f'{SHELL}/tenants/{tenant}/users', token=token) if row['email'] == ann)['language'] == 'en')
+    ann_password = htmllib.unescape(ann_temporary.group(1))
+    ann_token = login(ann, ann_password)['accessToken']
+    check('the member reads their own language', request(SHELL + '/me/language', token=ann_token).get('language') == 'en')
+    request(SHELL + '/me/language', 'PUT', {'language': 'fr'}, ann_token)
+    check('the member changes their own language and the administrator sees it',
+          request(SHELL + '/me/language', token=ann_token).get('language') == 'fr'
+          and next(row for row in request(f'{SHELL}/tenants/{tenant}/users', token=token) if row['email'] == ann)['language'] == 'fr')
+
     final = 'Eva-' + secrets.token_urlsafe(12)
     errors = []
     with sync_playwright() as pw:
@@ -116,11 +142,20 @@ def main():
             panel.get_by_test_id('account-password-submit').click()
             expect(panel.get_by_test_id('account-password-changed')).to_contain_text('Contraseña cambiada')
             expect(panel.get_by_test_id('account-password-current')).to_have_value('')
+            # Ann's language is French: in a Spanish browser the Shell still opens in French after signing in.
+            french = browser.new_context(locale='es-ES', viewport={'width': 1280, 'height': 900}).new_page()
+            french.on('pageerror', lambda error: errors.append(str(error)))
+            french.goto(BASE)
+            french.locator('input[type=email]').fill(ann)
+            french.locator('input[type=password]').fill(ann_password)
+            french.locator('button[type=submit]').click()
+            expect(french.locator('html')).to_have_attribute('lang', 'fr', timeout=30000)
+            print('PASS: signing in opens the interface in the member\'s own language', flush=True)
         finally:
             browser.close()
     assert not errors, errors
     check('in the browser, My account changes the password and clears the fields; the new one signs in', login(email, final).get('accessToken'))
-    print('WELCOME EMAIL AND PASSWORD CHANGE E2E: PASS')
+    print('WELCOME EMAIL, LANGUAGE AND PASSWORD CHANGE E2E: PASS')
 
 
 if __name__ == '__main__':

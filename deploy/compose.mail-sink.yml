@@ -15,5 +15,6 @@ services:
       IDAX_MAIL_FROM: welcome@stir.test
       IDAX_WELCOME_PRODUCT_NAME: Mailbox Test Market
       IDAX_WELCOME_ACCENT_COLOR: "#1f4a2c"
+      IDAX_WELCOME_PASSWORD_HINT: "es=Mi perfil → Cambiar contraseña|en=My profile → Change password"
       STIR_MAIL_SMTP_AUTH: "false"
       STIR_MAIL_STARTTLS: "false"
