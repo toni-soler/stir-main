@@ -108,7 +108,7 @@ def main():
 
     listed = {row['userId']: row for row in request(users, token=boss)}
     check('the list says who has two-step verification on', listed[ann_id]['mfaActive'] and listed[boss_id]['mfaActive'])
-    check('a workspace administrator (not the platform superuser) sees each member's language',
+    check("a workspace administrator (not the platform superuser) sees each member's language",
           listed[ann_id]['language'] == 'fr' and listed[cai_id]['language'] == 'es')
     dee_email = f'dee-{suffix}@stir.test'
     dee = request(users, 'POST', {'email': dee_email, 'subject': dee_email, 'displayName': 'Dee', 'authProvider': 'local', 'role': 'user',
