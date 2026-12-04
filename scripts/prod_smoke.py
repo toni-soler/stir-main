@@ -65,6 +65,10 @@ def main():
     for bundle in bundles:
         expect(base, bundle, (200,))
     expect(base, '/logo-horizontal-sidebar.svg', (200,))
+    # A browser reload of any page (Shell or STIR) gets the application, never a 403.
+    for path in ('/users', '/roles', '/alerts', '/modules', '/account', '/stir'):
+        if b'/assets/' not in expect(base, path, (200,)):
+            raise AssertionError(f'GET {path}: reload did not return the application page')
     # Protected routes refuse anonymous and forged callers.
     # The Shell answers 403 to a caller without a session (no login entry point); STIR's API answers 401.
     tenant = '00000000-0000-0000-0000-000000000000'
@@ -72,7 +76,7 @@ def main():
                           (f'/api/stir/tenants/{tenant}/listings', (401,))):
         expect(base, path, refused)
         expect(base, path, refused, token='not-a-session')
-    print(f'PASS (read-only): {base} ready, page and {len(bundles)} bundle(s) load, protected routes refuse anonymous and forged callers.')
+    print(f'PASS (read-only): {base} ready, page and {len(bundles)} bundle(s) load, page reloads work, protected routes refuse anonymous and forged callers.')
 
 
 if __name__ == '__main__':
