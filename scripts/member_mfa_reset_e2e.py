@@ -8,7 +8,8 @@ STIR_TEST_URL (smoke.BASE) is the stack; STIR_MAILPIT_URL (default http://127.0.
    says who has it. A reset is refused for one's own account, for the platform superuser, with a wrong password and
    with a wrong code; with the right password and a fresh code it goes through, the list shows it off, the member is
    told by email in their language (French) who did it, and signs in without a code.
-2. HTTP: the membership type is Member, Administrator or Owner; anything else is refused.
+2. HTTP: the membership type is Member, Administrator or Owner; anything else is refused. A workspace administrator
+   who is not the platform superuser sees, sets and changes members' languages (row-level security on preferences).
 3. Browser (Spanish): the administrator resets another member from the users list (the key on the row): the dialog
    asks for their password and code, the list then says it is off and the key is gone.
 """
@@ -107,6 +108,15 @@ def main():
 
     listed = {row['userId']: row for row in request(users, token=boss)}
     check('the list says who has two-step verification on', listed[ann_id]['mfaActive'] and listed[boss_id]['mfaActive'])
+    check('a workspace administrator (not the platform superuser) sees each member's language',
+          listed[ann_id]['language'] == 'fr' and listed[cai_id]['language'] == 'es')
+    dee_email = f'dee-{suffix}@stir.test'
+    dee = request(users, 'POST', {'email': dee_email, 'subject': dee_email, 'displayName': 'Dee', 'authProvider': 'local', 'role': 'user',
+                  'enabled': True, 'password': 'Dee-' + secrets.token_urlsafe(12), 'language': 'de'}, boss, expected=(200, 201))
+    request(f'{users}/{dee["userId"]}', 'PUT', {'email': dee_email, 'subject': dee_email, 'displayName': 'Dee', 'authProvider': 'local',
+            'role': 'user', 'enabled': True, 'language': 'it'}, boss)
+    check('the workspace administrator creates a member in German and changes it to Italian',
+          dee['language'] == 'de' and next(r for r in request(users, token=boss) if r['userId'] == dee['userId'])['language'] == 'it')
 
     def reset(user_id, password, code, expected):
         return request(f'{users}/{user_id}/mfa/reset', 'POST', {'password': password, 'code': code}, boss, expected=expected)
