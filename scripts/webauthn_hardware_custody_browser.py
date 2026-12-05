@@ -107,7 +107,7 @@ def main():
             page.get_by_label(field('Observaciones mínimas')).fill('7')
             page.get_by_test_id('proposal-reason').fill('Raise the observation floor after review')
             page.get_by_test_id('proposal-submit').click()
-            proposal=page.locator('article.stir-panel').filter(has_text='Enmendar la constitucion').first
+            proposal=page.locator('article.stir-panel').filter(has_text='Enmendar la constitución').first
             proposal.get_by_text('Firmas',exact=True).click()
             proposal.get_by_role('button',name='Cargar carga de firma',exact=True).click()
             for ordinal in range(1,7):
