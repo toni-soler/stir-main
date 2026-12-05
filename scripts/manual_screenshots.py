@@ -9,6 +9,7 @@ stack (STIR_TEST_URL, like the other E2E scripts) after any MVP that changes the
 
     STIR_MANUAL_IMG=../stir-frontend/src/manual/img python scripts/manual_screenshots.py
 """
+import datetime
 import os
 import pathlib
 import uuid
@@ -36,6 +37,7 @@ TEXT = {
         'evidence': 'Foto de la bici con el freno suelto, tomada al recogerla.',
         'finding': 'Las dos partes coinciden en que la bici se devolvió sin el ajuste acordado.',
         'marker': 'Mis publicaciones',
+        'creditWhy': 'Empezamos con un margen pequeño mientras aprendemos; lo revisamos en primavera.',
     },
     'en': {
         'locale': 'en-GB', 'names': {'ana': 'Ana Ribas', 'pedro': 'Peter Soler', 'marta': 'Martha Vidal', 'rosa': 'Rose Pons', 'tomas': 'Tom Gil'},
@@ -45,6 +47,7 @@ TEXT = {
         'tomatoes': ('Looking for tomatoes to preserve', 'About 20 kg of ripe tomatoes to make preserves in August.'),
         'offer': 'I would take two loaves every Saturday this month.',
         'statement': 'I left the bike on Monday and got it back unrepaired.',
+        'creditWhy': 'We start with a small margin while we learn; we will review it in spring.',
         'evidence': 'Photo of the bike with the loose brake, taken when I collected it.',
         'finding': 'Both parties agree the bike was returned without the agreed adjustment.',
         'marker': 'My listings',
@@ -61,7 +64,7 @@ def community(language):
     tenant = sql(f"select tenant_id from idax_core.tenant_create('manual-{language}-{suffix}','{name}','active',false);")
     shell = f'/api/shell/v1/tenants/{tenant}'
     role = request(shell + '/roles', 'POST', {'key': 'manual' + suffix, 'name': 'Member', 'description': 'Manual screenshots', 'enabled': True}, admin, (200, 201))
-    request(shell + '/roles/' + role['id'] + '/permissions', 'PUT', CASES, admin)
+    request(shell + '/roles/' + role['id'] + '/permissions', 'PUT', CASES + ['stir.governance.manage'], admin)
     logins = {label: make_login(admin, tenant, role['id'], label, suffix) for label in text['names']}
     people = {label: request('/api/shell/v1/auth/login', 'POST', dict(zip(['email', 'password'], login))) for label, login in logins.items()}
     ana, pedro, marta, rosa, tomas = (people[k] for k in ('ana', 'pedro', 'marta', 'rosa', 'tomas'))
@@ -71,6 +74,9 @@ def community(language):
         request(base + '/participants/me', 'PUT', {'displayName': text['names'][label]}, person['accessToken'])
     request(base + '/economic/marketplace/bootstrap', 'POST', {'communityName': name, 'unitCode': 'CRD', 'unitScale': 0}, marta['accessToken'])
     keys = {label: activate_economic(base, people[label]) for label in ('ana', 'pedro', 'rosa', 'tomas')}
+    # The community's credit limit, decided by its owner with a reason and a review date (CREDIT_FLOOR_POLICY.md).
+    review = (datetime.date.today() + datetime.timedelta(days=150)).isoformat()
+    request(base + '/credit-floor', 'PUT', {'creditFloorMinor': '-500', 'reviewBy': review, 'explanation': text['creditWhy']}, marta['accessToken'])
     request(base + '/case-review', 'PUT', {'reviewerUserIds': [rosa['user']['id'], tomas['user']['id']], 'threshold': 1, 'appealWindowHours': 72}, marta['accessToken'])
 
     title, description, scope = text['repair']
@@ -137,6 +143,7 @@ def main():
                 pedro.goto(BASE + '/stir/listing/' + data['bread']); shoot(pedro, folder / 'stir-listing.jpg')
                 ana.goto(BASE + '/stir/negotiations/' + data['negotiation']); shoot(ana, folder / 'stir-negotiation.jpg')
                 pedro.goto(BASE + '/stir/economic'); shoot(pedro, folder / 'stir-economic.jpg')
+                pedro.goto(BASE + '/stir/credit-floor'); shoot(pedro, folder / 'stir-credit-floor.jpg')
                 pedro.goto(BASE + '/stir/agreements/' + data['agreement']); shoot(pedro, folder / 'stir-agreement.jpg', pedro.get_by_test_id('obligation-board'))
                 pedro.goto(BASE + '/stir/cases/' + data['case']); shoot(pedro, folder / 'stir-case.jpg')
                 pedro.goto(BASE + '/stir/profile'); shoot(pedro, folder / 'stir-profile.jpg')
