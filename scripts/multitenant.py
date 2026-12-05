@@ -115,7 +115,7 @@ def main():
         created_role=request(base+'/roles','POST',{'key':role,'name':'STIR E2E participant','description':'Isolated development fixture','enabled':True},admin,expected=(200,201))
         request(base+'/roles/'+created_role['id']+'/permissions','PUT',['stir.listings.read','stir.listings.create','stir.listings.update'],admin)
         email=f'participant-{i}-{suffix}@stir.test';password=secrets.token_urlsafe(32)
-        request(base+'/users','POST',{'email':email,'displayName':'STIR E2E participant','authProvider':'local','subject':email,'password':password,'role':'member','enabled':True},admin,expected=(200,201))
+        request(base+'/users','POST',{'email':email,'displayName':'STIR E2E participant','authProvider':'local','subject':email,'password':password,'role':'user','enabled':True},admin,expected=(200,201))
         session=request('/api/shell/v1/auth/login','POST',{'email':email,'password':password})
         request(base+'/roles/users/'+session['user']['id'],'PUT',{'roleIds':[created_role['id']]},admin,204)
         session=request('/api/shell/v1/auth/login','POST',{'email':email,'password':password});sessions.append(session)

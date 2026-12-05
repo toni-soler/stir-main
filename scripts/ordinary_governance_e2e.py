@@ -34,7 +34,7 @@ def main():
     import secrets
     manager_password = secrets.token_urlsafe(24)
     request(shell+'/users', 'POST', {'email': manager_email, 'displayName': 'manager', 'authProvider': 'local',
-        'subject': manager_email, 'password': manager_password, 'role': 'member', 'enabled': True}, admin, (200, 201))
+        'subject': manager_email, 'password': manager_password, 'role': 'user', 'enabled': True}, admin, (200, 201))
     manager_session = request('/api/shell/v1/auth/login', 'POST', {'email': manager_email, 'password': manager_password})
     request(shell+'/roles/users/'+manager_session['user']['id'], 'PUT', {'roleIds': [manager_role['id']]}, admin, 204)
     manager_session = request('/api/shell/v1/auth/login', 'POST', {'email': manager_email, 'password': manager_password})
@@ -51,7 +51,7 @@ def main():
     for label in ['v1', 'v2', 'v3', 'v4']:
         email = f'{label}-{tenant[:8]}@stir.test'; password = secrets.token_urlsafe(24)
         request(shell+'/users', 'POST', {'email': email, 'displayName': label, 'authProvider': 'local',
-            'subject': email, 'password': password, 'role': 'member', 'enabled': True}, admin, (200, 201))
+            'subject': email, 'password': password, 'role': 'user', 'enabled': True}, admin, (200, 201))
         session = request('/api/shell/v1/auth/login', 'POST', {'email': email, 'password': password})
         request(shell+'/roles/users/'+session['user']['id'], 'PUT', {'roleIds': [voter_role['id']]}, admin, 204)
         session = request('/api/shell/v1/auth/login', 'POST', {'email': email, 'password': password})

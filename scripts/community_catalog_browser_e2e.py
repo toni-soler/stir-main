@@ -56,7 +56,7 @@ def member(admin, tenant, role_id, label, suffix):
     base = f"/api/shell/v1/tenants/{tenant}"
     request(base + "/users", "POST", {
         "email": email, "displayName": label, "authProvider": "local",
-        "subject": email, "password": password, "role": "member", "enabled": True,
+        "subject": email, "password": password, "role": "user", "enabled": True,
     }, admin, expected=(200, 201))
     initial = request("/api/shell/v1/auth/login", "POST", {"email": email, "password": password})
     request(base + "/roles/users/" + initial["user"]["id"], "PUT", {"roleIds": [role_id]}, admin, 204)

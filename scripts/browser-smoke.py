@@ -15,7 +15,7 @@ admin=request('/api/shell/v1/auth/login','POST',{'email':'admin@stir.test','pass
 tenant=next(t['id'] for t in request('/api/shell/v1/platform/tenants',token=admin) if t['name']=='STIR Development')
 member_email=f'smoke-{uuid.uuid4().hex[:8]}@stir.test'; member_password=secrets.token_urlsafe(18)
 request(f'/api/shell/v1/tenants/{tenant}/users','POST',{'email':member_email,'subject':member_email,'displayName':'Smoke member','authProvider':'local',
-    'password':member_password,'role':'member','enabled':True},admin,(200,201))
+    'password':member_password,'role':'user','enabled':True},admin,(200,201))
 member=request('/api/shell/v1/auth/login','POST',{'email':member_email,'password':member_password})
 request(f'/api/stir/tenants/{tenant}/participants/me','PUT',{'displayName':'Smoke member'},member['accessToken'])
 with sync_playwright() as playwright:
