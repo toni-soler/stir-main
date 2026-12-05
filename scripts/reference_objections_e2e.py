@@ -5,6 +5,7 @@ not; the objector is notified; nothing in the reference changes.
 """
 import uuid
 from smoke import ROOT, request
+from multitenant import sql
 from community_references_e2e import fixtures
 
 def main():
@@ -46,8 +47,9 @@ def main():
     # The answer is public; the objector is notified; the reference itself did not change.
     public = request(ref+'/objections', token=c)[0]
     assert public['reasoning'] == answer['reasoning'] and public['follow_up'] == 'POLICY_REVIEW'
-    notifications = request(base+'/notifications?size=20', token=p)['content']
-    assert any(n['type'] == 'OBJECTION_ANSWERED' and n['referenceType'] == 'REFERENCE' and n['referenceId'] == definition['id'] for n in notifications), notifications
+    told = sql(f"select count(*) from stir.notification where tenant_id='{tenant}' and recipient_user_id='{pedro['user']['id']}' "
+               f"and type='OBJECTION_ANSWERED' and reference_type='REFERENCE' and reference_id='{definition['id']}';")
+    assert str(told).strip() == '1', told
     assert request(ref+'/history', token=p) == before, 'an answer never rewrites the reference'
     assert request(ref+'/objections/summary', token=p) == {'open': 0, 'answered': 1}
 
