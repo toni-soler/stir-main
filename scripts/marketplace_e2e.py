@@ -17,7 +17,7 @@ def make_user(admin, tenant, role_id, label, suffix):
     email = f'{label}-{suffix}@stir.test'
     password = secrets.token_urlsafe(32)
     base = f'/api/shell/v1/tenants/{tenant}'
-    request(base+'/users','POST',{'email':email,'displayName':label,'authProvider':'local','subject':email,'password':password,'role':'member','enabled':True},admin,expected=(200,201))
+    request(base+'/users','POST',{'email':email,'displayName':label,'authProvider':'local','subject':email,'password':password,'role':'user','enabled':True},admin,expected=(200,201))
     session = request('/api/shell/v1/auth/login','POST',{'email':email,'password':password})
     request(base+'/roles/users/'+session['user']['id'],'PUT',{'roleIds':[role_id]},admin,204)
     return request('/api/shell/v1/auth/login','POST',{'email':email,'password':password})

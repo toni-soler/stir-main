@@ -48,7 +48,7 @@ def create_marker():
     request(f'/api/shell/v1/tenants/{tenant}/roles/' + role['id'] + '/permissions', 'PUT', ['stir.listings.read', 'stir.listings.create', 'stir.listings.update'], admin)
     email = f'marker-{suffix}@stir.test'
     password = secrets.token_urlsafe(24)
-    request(f'/api/shell/v1/tenants/{tenant}/users', 'POST', {'email': email, 'displayName': 'Marker', 'authProvider': 'local', 'subject': email, 'password': password, 'role': 'member', 'enabled': True}, admin, expected=(200, 201))
+    request(f'/api/shell/v1/tenants/{tenant}/users', 'POST', {'email': email, 'displayName': 'Marker', 'authProvider': 'local', 'subject': email, 'password': password, 'role': 'user', 'enabled': True}, admin, expected=(200, 201))
     session = request('/api/shell/v1/auth/login', 'POST', {'email': email, 'password': password})
     request(f'/api/shell/v1/tenants/{tenant}/roles/users/' + session['user']['id'], 'PUT', {'roleIds': [role['id']]}, admin, 204)
     token = session['accessToken']

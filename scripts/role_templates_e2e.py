@@ -65,7 +65,7 @@ def main():
     def new_member(label):
         email, password = f'{label}-{suffix}@stir.test', secrets.token_urlsafe(18)
         created = request(t + '/users', 'POST', {'email': email, 'subject': email, 'displayName': label.title(), 'authProvider': 'local',
-                                                 'password': password, 'role': 'member', 'enabled': True}, admin, (200, 201))
+                                                 'password': password, 'role': 'user', 'enabled': True}, admin, (200, 201))
         return created['userId'], login(email, password)
 
     # The administration also gives itself the economic-administration permission it needs to set up
