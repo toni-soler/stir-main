@@ -129,9 +129,10 @@ def main():
 
     public_seats=[dict(ordinal=i+1,controllerId=controllers[i],credentialId=credentials[i],publicKey=rawkey(keys[i])) for i in range(6)]
     public_seats.append(dict(ordinal=7,controllerId=controllers[6],credentialId=credentials[6],publicKey=seat7_public_key))
-    constitution=dict(schema='STIR-MARKET-CONSTITUTION-1',provenanceRequired=True,historyImmutable=True,
+    constitution=dict(schema='STIR-MARKET-CONSTITUTION-2',provenanceRequired=True,historyImmutable=True,
         independenceChecksRequired=True,concentrationChecksRequired=True,minimumObservationFloor=5,
-        minimumParticipantFloor=6,maximumParticipantShareCeiling='0.50',guardianMayGovern=False,constitutionalThreshold=7)
+        minimumParticipantFloor=6,maximumParticipantShareCeiling='0.50',guardianMayGovern=False,constitutionalThreshold=7,
+        creditFloorLowestAllowedMinor='-100000',creditFloorReviewMaxDays=365)
     bootstrap_message=dict(format='STIR-SEVEN-KEYS-BOOTSTRAP-1',tenantId=tenant,communityId=community,authorityId=authority,
         seats=public_seats,guardianCredentialId=guardian_id,guardianPublicKey=guardian_public_key,constitutionDigest=digest(constitution))
     bootstrap_bytes=BOOTSTRAP.encode()+b'\x00'+canonical(bootstrap_message)

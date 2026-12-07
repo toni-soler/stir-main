@@ -33,9 +33,12 @@ def main():
     controllers=[str(uuid.uuid4()) for _ in keys]
     guardian_id=str(uuid.uuid4())
     public_seats=[dict(ordinal=i+1,controllerId=controllers[i],credentialId=credentials[i],publicKey=rawkey(keys[i])) for i in range(7)]
-    constitution=dict(schema='STIR-MARKET-CONSTITUTION-1',provenanceRequired=True,historyImmutable=True,
+    # Bootstrap installs constitution schema 2 (credit-floor bounds, CREDIT_FLOOR_POLICY.md); the bootstrap
+    # payload signs its digest, so the fixture must build exactly SevenKeysService.initialConstitution().
+    constitution=dict(schema='STIR-MARKET-CONSTITUTION-2',provenanceRequired=True,historyImmutable=True,
         independenceChecksRequired=True,concentrationChecksRequired=True,minimumObservationFloor=5,
-        minimumParticipantFloor=6,maximumParticipantShareCeiling='0.50',guardianMayGovern=False,constitutionalThreshold=7)
+        minimumParticipantFloor=6,maximumParticipantShareCeiling='0.50',guardianMayGovern=False,constitutionalThreshold=7,
+        creditFloorLowestAllowedMinor='-100000',creditFloorReviewMaxDays=365)
     bootstrap=dict(format='STIR-SEVEN-KEYS-BOOTSTRAP-1',tenantId=tenant,communityId=community,authorityId=authority,
         seats=public_seats,guardianCredentialId=guardian_id,guardianPublicKey=rawkey(guardian),constitutionDigest=digest(constitution))
     seats=[{**seat,'possessionSignature':sign(keys[i],BOOTSTRAP,bootstrap)} for i,seat in enumerate(public_seats)]
