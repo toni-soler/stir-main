@@ -12,6 +12,7 @@ DOMAIN='STIR:MARKET:CONSTITUTION:V1'
 GUARDIAN='STIR:MARKET:GUARDIAN:V1'
 POSSESSION='STIR:MARKET:POSSESSION:V1'
 BOOTSTRAP='STIR:MARKET:BOOTSTRAP:V1'
+OBJECTION='STIR:MARKET:OBJECTION:V1'
 
 def canonical(value):
     # This fixture uses ASCII strings, UUIDs, booleans and integers; this is JCS for those values.
@@ -52,9 +53,9 @@ def main():
     request(base+'/references/'+definition['id']+'/policies','POST',
         {**policy,'independenceChecksRequired':False},token,409)
 
-    def propose(action,after,fields,reason='Explicit community decision'):
+    def propose(action,after,fields,reason='Explicit community decision',expected=200):
         return request(api+'/'+community+'/proposals','POST',dict(proposalId=str(uuid.uuid4()),actionType=action,
-            after=after,affectedFields=fields,reason=reason,evidenceRefs=['assembly-record-1']),token)
+            after=after,affectedFields=fields,reason=reason,evidenceRefs=['assembly-record-1']),token,expected)
     def sign_seat(p,seat,key=None,credential=None):
         payload=json.loads(p['payloadJson']);i=seat-1
         return request(api+'/proposals/'+p['id']+'/signatures','POST',dict(seatOrdinal=seat,
@@ -86,12 +87,44 @@ def main():
     frozen=propose('AMEND_CONSTITUTION',{**changed,'concentrationChecksRequired':False},['concentrationChecksRequired'])
     execute(frozen,expected=409)
 
+    # Controller replacement (CREDENTIAL_RECOVERY.md): a client-claimed "final resolution" is refused outright;
+    # the community rule is six other seats + Guardian + new-key possession, then 7 days of public notice during
+    # which the replaced seat's own suspended key may object and cancel it for good.
     replacement_key=Ed25519PrivateKey.generate()
-    replacement=propose('REPLACE_CONTROLLER',dict(affectedSeat=4,oldCredentialId=credentials[3],
+    propose('REPLACE_CONTROLLER',dict(affectedSeat=4,oldCredentialId=credentials[3],
         newCredentialId=str(uuid.uuid4()),newPublicKey=rawkey(replacement_key),controllerId=str(uuid.uuid4()),
         finalResolutionId=str(uuid.uuid4()),finalResolutionDigest='0'*64,reason='Proposed controller replacement'),
-        ['controllerId','credentialId'])
-    execute(replacement,guardian,replacement_key,409)
+        ['controllerId','credentialId'],expected=400)
+    replacement=propose('REPLACE_CONTROLLER',dict(affectedSeat=4,oldControllerId=controllers[3],oldCredentialId=credentials[3],
+        controllerId=str(uuid.uuid4()),newCredentialId=str(uuid.uuid4()),newPublicKey=rawkey(replacement_key),
+        replacementEvidenceRefs=['assembly-minutes-12'],reason='Seat 4 holder left the community',noticePeriodDays=7),
+        ['controllerId','credentialId'],'Seat holder left for good')
+    def start_notice(p,expected=200):
+        payload=json.loads(p['payloadJson'])
+        return request(api+'/proposals/'+p['id']+'/replacement-notice','POST',dict(guardianSignature=sign(guardian,GUARDIAN,payload),
+            newKeyPossessionSignature=sign(replacement_key,POSSESSION,payload)),token,expected)
+    for seat in [1,2,3,5,6]:sign_seat(replacement,seat)
+    start_notice(replacement,409)
+    sign_seat(replacement,7)
+    assert start_notice(replacement)['state']=='NOTICE_PERIOD'
+    public=request(api+'/proposals/'+replacement['id'],token=pedro['accessToken'])
+    assert public['state']=='NOTICE_PERIOD' and 'payloadJson' not in public and public['reason']=='Seat holder left for good'
+    assert public['replacement']['noticeEndsAt'] and public['replacement']['noticePeriodDays']==7 and public['replacement']['noticeElapsed'] is False
+    execute(replacement,expected=409)
+    propose('REPLACE_CONTROLLER',dict(affectedSeat=4,oldControllerId=controllers[3],oldCredentialId=credentials[3],
+        controllerId=str(uuid.uuid4()),newCredentialId=str(uuid.uuid4()),newPublicKey=rawkey(Ed25519PrivateKey.generate()),
+        replacementEvidenceRefs=['assembly-minutes-13'],reason='Second replacement',noticePeriodDays=7),
+        ['controllerId','credentialId'],expected=409)
+    objection=request(api+'/proposals/'+replacement['id']+'/objection-payload',token=pedro['accessToken'])
+    assert objection['domain']==OBJECTION
+    objection_payload=json.loads(objection['payloadJson'])
+    objection_url=api+'/proposals/'+replacement['id']+'/objection'
+    request(objection_url,'POST',dict(credentialId=credentials[3],signatureBase64url=sign(guardian,OBJECTION,objection_payload)),pedro['accessToken'],400)
+    request(objection_url,'POST',dict(credentialId=credentials[3],signatureBase64url=sign(keys[3],DOMAIN,objection_payload)),pedro['accessToken'],400)
+    assert request(objection_url,'POST',dict(credentialId=credentials[3],
+        signatureBase64url=sign(keys[3],OBJECTION,objection_payload)),pedro['accessToken'])['state']=='OBJECTED'
+    execute(replacement,expected=409)
+    assert request(api+'/'+community,token=token)['seats'][3]['status']=='EMERGENCY_SUSPENDED'
 
     newkey=Ed25519PrivateKey.generate();newcred=str(uuid.uuid4())
     recovery=dict(affectedSeat=4,oldCredentialId=credentials[3],newCredentialId=newcred,newPublicKey=rawkey(newkey),
@@ -116,6 +149,8 @@ def main():
     assert request(api+'/'+community+'/audit',token=pedro['accessToken'])['valid'] is True
     other_base=f"/api/stir/tenants/{bea['tenants'][0]['id']}/references/governance"
     request(other_base+'/'+community,token=bea['accessToken'],expected=404)
-    print('PASS HTTP SEVEN KEYS: 6/7 blocked, 7/7 activated, one guardian suspension, constitutional freeze, 6/6 recovery, old credential history, 5/7 guardian removal, tenant isolation and redaction.')
+    print('PASS HTTP SEVEN KEYS: 6/7 blocked, 7/7 activated, one guardian suspension, constitutional freeze, '
+          'controller replacement notice + objection, 6/6 recovery, old credential history, 5/7 guardian removal, '
+          'tenant isolation and redaction.')
 
 if __name__=='__main__':main()

@@ -7,7 +7,7 @@ attestation trust chain is checked (attestation format "none", by policy - see t
 so this script never needs to fake one. Disposable tenants, real signatures - never point this
 at production. Complements market_integrity_e2e.py's pure-Ed25519 Seven Keys proof; this script
 never re-proves what that one already covers (6-of-7 freeze, Guardian-cannot-substitute-a-seat,
-REPLACE_CONTROLLER fail-closed, redaction, tenant isolation) except where a WebAuthn credential
+REPLACE_CONTROLLER notice and objection, redaction, tenant isolation) except where a WebAuthn credential
 changes the scenario.
 """
 import base64

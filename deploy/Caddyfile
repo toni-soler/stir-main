@@ -11,7 +11,7 @@
   }
   @governed_write {
     method POST
-    path_regexp governed ^/api/stir/tenants/[^/]+/references/governance/(webauthn/register/(begin|finish)|bootstrap|[^/]+/proposals|proposals/[^/]+/(signatures|activate)|[^/]+/emergency-suspensions)$
+    path_regexp governed ^/api/stir/tenants/[^/]+/references/governance/(webauthn/register/(begin|finish)|bootstrap|[^/]+/proposals|proposals/[^/]+/(signatures|activate|replacement-notice|objection)|[^/]+/emergency-suspensions)$
   }
   handle @governed_write {
     reverse_proxy governed-verifier:8096
