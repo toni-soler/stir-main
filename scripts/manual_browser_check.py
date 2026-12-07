@@ -47,7 +47,7 @@ def main():
             manual.wait_for_load_state('networkidle')
             expect(manual.locator('h1')).to_have_text('Manual de usuario de STIR')
             chapters = manual.locator('main section').count()
-            assert chapters == 21, chapters
+            assert chapters == 22, chapters  # 22 since the Seven Keys plain-words chapter (18)
             assert manual.locator('header').evaluate("e => getComputedStyle(e).backgroundColor") == 'rgb(15, 42, 42)'
             manual.get_by_role('link', name='Cuando algo no se cumplió: casos').click()
             expect(manual.locator('#casos h2')).to_be_in_viewport()
