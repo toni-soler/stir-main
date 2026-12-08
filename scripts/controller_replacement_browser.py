@@ -87,6 +87,10 @@ def main():
 
             card=page.locator('article.stir-panel').filter(has_text='Reemplazar un controlador').first
             expect(card.get_by_test_id('replacement-status')).to_contain_text(new_holder)
+            # Sent once: the form closes and clears, so a second click cannot send it again, and
+            # the backend refuses the same new key twice anyway (CREDENTIAL_ALREADY_PROPOSED).
+            expect(submit).to_be_hidden()
+            expect(page.locator('article.stir-panel').filter(has_text='Reemplazar un controlador')).to_have_count(1)
             card.get_by_text('Firmas',exact=True).click()
             card.get_by_role('button',name='Cargar carga de firma',exact=True).click()
             for ordinal in range(1,7):
