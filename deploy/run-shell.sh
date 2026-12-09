@@ -12,6 +12,16 @@ if [ "${IDAX_MAIL_ENABLED:-false}" = "true" ]; then
     "--spring.mail.properties.mail.smtp.starttls.enable=${STIR_MAIL_STARTTLS:-true}" \
     "--spring.mail.properties.mail.smtp.starttls.required=${STIR_MAIL_STARTTLS:-true}" "$@"
 fi
+# Service clients (STIR_SERVICE_AUTH_ENABLED): issue client-credentials tokens with the dedicated service key pair and
+# accept those addressed to the Shell itself (audience idax-shell, member notices). People's tokens are unaffected:
+# Core picks the validator by the token's issuer.
+if [ "${STIR_SERVICE_AUTH_ENABLED:-false}" = "true" ]; then
+  set -- --idax.service-auth.issuer-enabled=true --idax.service-auth.validation-enabled=true \
+    --idax.service-auth.accepted-audience=idax-shell --idax.service-auth.issuer=idax-service \
+    --idax.service-auth.private-key-location=file:/run/secrets/service_private_key \
+    --idax.service-auth.public-key-location=file:/run/secrets/service_public_key \
+    "--idax.shell.member-notices.link-origins=${STIR_MEMBER_NOTICE_LINK_ORIGINS:-}" "$@"
+fi
 # Extra Spring arguments may be supplied as the container command (used by the IDAX Ledger integration for the
 # platform service-token key); with no arguments the behaviour is unchanged.
 exec java -jar /app/app.jar --spring.web.resources.static-locations=file:/app/public/ "$@"

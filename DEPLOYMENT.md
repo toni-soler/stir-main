@@ -135,6 +135,29 @@ password, so adding them back with an empty password is refused ("this person al
 password for them instead. `scripts/welcome_email_e2e.py`
 proves the flow against an isolated stack with the test-only mailbox `deploy/compose.mail-sink.yml`.
 
+## Service clients
+
+Off by default. With `STIR_SERVICE_AUTH_ENABLED=true` (in `.local/production`'s environment, like the mail settings)
+the Shell issues client-credentials tokens (`POST /api/service-auth/token`) with its own service key pair,
+`.local/secrets/service_private_key` and `service_public_key.pem` (generated once by `initialize.py`, never the people's
+JWT key), and accepts those addressed to itself (audience `idax-shell`). People's sign-in is unchanged.
+
+The only use today is **member notices** (idax-shell `docs/MEMBER_NOTICES.md`): a service, such as a market co-hosted
+on the same platform, asks the Shell to email one member of a workspace without ever learning the address. Links in
+those emails may only point to `STIR_MEMBER_NOTICE_LINK_ORIGINS` (comma-separated, e.g. `https://market.example`).
+Mail must be on (Welcome email above).
+
+A client is provisioned per workspace with the vendored script, through Core's own functions; the secret is generated
+on the host and only its BCrypt hash reaches the database:
+
+```sh
+PG=<project>-postgres-1 CLIENT_ID=<client> TENANT_ID=<workspace id> AUDIENCE=idax-shell \
+  PERMISSIONS=shell.member-notices.send SECRET_FILE=<path> [SECRET_MODE=644] sh vendor/idax-shell/scripts/service_client.sh
+```
+
+Running it again changes nothing. To stop a client, revoke its grant or credential (`idax_core.service_principal_revoke_grant`
+/ `_revoke_credential`). `scripts/member_notices_e2e.py` proves the boundary on an isolated stack with Mailpit.
+
 ## Status
 
 `python scripts/status.py` - per-service health, disk space, Postgres/object-storage

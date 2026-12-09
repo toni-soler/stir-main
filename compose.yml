@@ -157,10 +157,16 @@ services:
       IDAX_DEFAULT_LANGUAGE: "${STIR_DEFAULT_LANGUAGE:-es}"
       STIR_MAIL_SMTP_AUTH: ${STIR_MAIL_SMTP_AUTH:-true}
       STIR_MAIL_STARTTLS: ${STIR_MAIL_STARTTLS:-true}
+      # Service clients (DEPLOYMENT.md "Service clients"): off unless STIR_SERVICE_AUTH_ENABLED=true. Then the Shell
+      # issues client-credentials tokens and accepts those for audience idax-shell (member notices); links in member
+      # notices may only point to STIR_MEMBER_NOTICE_LINK_ORIGINS (comma-separated origins).
+      STIR_SERVICE_AUTH_ENABLED: ${STIR_SERVICE_AUTH_ENABLED:-false}
+      STIR_MEMBER_NOTICE_LINK_ORIGINS: "${STIR_MEMBER_NOTICE_LINK_ORIGINS:-}"
     volumes:
       - ./deploy/run-shell.sh:/app/run-shell.sh:ro
       - ./deploy/extensions.json:/app/extensions.json:ro
-    secrets: [runtime_password, jwt_private_key, jwt_public_key, bootstrap_token, login_password, mfa_encryption_key, mail_password]
+    secrets: [runtime_password, jwt_private_key, jwt_public_key, bootstrap_token, login_password, mfa_encryption_key, mail_password,
+      service_private_key, service_public_key]
     depends_on:
       runtime-provision: {condition: service_completed_successfully}
     networks: [edge, data]
@@ -306,6 +312,8 @@ secrets:
   postgres_password: {file: ./.local/secrets/postgres_password}
   jwt_private_key: {file: ./.local/secrets/jwt_private_key}
   jwt_public_key: {file: ./.local/secrets/jwt_public_key}
+  service_private_key: {file: ./.local/secrets/service_private_key}
+  service_public_key: {file: ./.local/secrets/service_public_key.pem}
   bootstrap_token: {file: ./.local/secrets/bootstrap_token}
   login_password: {file: ./.local/secrets/login_password}
   runtime_password: {file: ./.local/secrets/runtime_password}

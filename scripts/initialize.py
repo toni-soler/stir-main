@@ -75,6 +75,13 @@ def main():
     if not private.exists(): run(openssl, 'genpkey', '-algorithm', 'RSA', '-pkeyopt', 'rsa_keygen_bits:3072', '-out', str(private))
     if not public.exists(): run(openssl, 'pkey', '-in', str(private), '-pubout', '-out', str(public))
     if os.name != 'nt': private.chmod(0o644); public.chmod(0o644)
+    # Service tokens (client credentials, DEPLOYMENT.md "Service clients"): a key pair of their own, never the people's
+    # JWT key. The same files the IDAX Ledger overlay mounts. Generated once and kept.
+    service_private = secret_dir / 'service_private_key'
+    service_public = secret_dir / 'service_public_key.pem'
+    if not service_private.exists(): run(openssl, 'genpkey', '-algorithm', 'RSA', '-pkeyopt', 'rsa_keygen_bits:3072', '-out', str(service_private))
+    if not service_public.exists(): run(openssl, 'pkey', '-in', str(service_private), '-pubout', '-out', str(service_public))
+    if os.name != 'nt': service_private.chmod(0o644); service_public.chmod(0o644)
     print('Public inputs pinned; secrets preserved/generated. Login: admin@stir.test; password in .local/secrets/login_password')
 
 if __name__ == '__main__': main()
