@@ -82,7 +82,7 @@ That is acceptable only on DEV. Production requires its own genesis decision bef
 - The old stores set aside during the DEV migration were deleted on 2026-11-12 after checking that `api-01` holds
   ledgers 88 onwards and that the first transaction on the network is in ledger 135.
 - Decided 2026-11-12: add a second full-history node. Not implemented yet.
-- Evidence: `~/idax-ledger-dev/evidence/restart-2026-11-12/` and `topology-2026-11-12/` on the DEV host.
+- Evidence: runs `restart-2026-11-12` and `topology-2026-11-12`, kept on the DEV host, not in Git.
 
 ## Observed operational behaviour (DEV, 2026-10-05)
 

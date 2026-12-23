@@ -2,7 +2,7 @@
 
 Scope: governed-state effectivity boundary (AUD-012 constitutional vector), community bootstrap authority, JWT
 identity binding, verifier credential isolation, V20/V21 database boundary, release packaging. Every item below was
-executed on the DEV VM (`devstires`, SSH port 12522). Nothing ran on the Windows workstation. Production was not
+executed on the DEV VM. Nothing ran on the Windows workstation. Production was not
 accessed. Machine-readable identifiers are in `release/manifest.json`.
 
 ## 1. Status
