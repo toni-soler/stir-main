@@ -14,10 +14,15 @@ import datetime
 import shutil
 import subprocess
 from pathlib import Path
+from compose_files import compose
 
 ROOT = Path(__file__).resolve().parents[1]
 IS_PRODUCTION = (ROOT / '.local/production').exists()
-COMPOSE = ['docker', 'compose'] + (['-f', 'compose.yml', '-f', 'compose.production.yml'] if IS_PRODUCTION else [])
+COMPOSE = compose(IS_PRODUCTION)
+
+# Pictures of identity documents are never in a backup: their volume (identity_evidence) is not archived below, and
+# the keys that open them, which live in these tables for minutes or days, are left out of the dump.
+NEVER_BACKED_UP = ['--exclude-table-data=stir.identity_evidence', '--exclude-table-data=stir.identity_upload_slot']
 
 def run(*args, **kwargs):
     subprocess.run(args, check=True, cwd=ROOT, **kwargs)
@@ -42,7 +47,7 @@ def main():
     with (out / 'postgres.sql').open('wb') as f:
         subprocess.run(
             COMPOSE + ['exec', '-T', '-e', f'PGPASSWORD={password}', 'postgres',
-             'pg_dump', '-U', 'postgres', '-d', 'idax'],
+             'pg_dump', '-U', 'postgres', '-d', 'idax', *NEVER_BACKED_UP],
             check=True, cwd=ROOT, stdout=f)
     print('PostgreSQL dump:', out / 'postgres.sql')
 

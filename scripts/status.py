@@ -9,10 +9,11 @@ Usage: python scripts/status.py
 import shutil
 import subprocess
 from pathlib import Path
+from compose_files import compose
 
 ROOT = Path(__file__).resolve().parents[1]
 IS_PRODUCTION = (ROOT / '.local/production').exists()
-COMPOSE = ['docker', 'compose'] + (['-f', 'compose.yml', '-f', 'compose.production.yml'] if IS_PRODUCTION else [])
+COMPOSE = compose(IS_PRODUCTION)
 
 def run(*args):
     return subprocess.run(args, cwd=ROOT, capture_output=True, text=True)

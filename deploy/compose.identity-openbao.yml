@@ -1,0 +1,16 @@
+# Identity verification with its keys in OpenBao (stir-doc OPENBAO_KYC_INTEGRATION.md): `touch .local/identity-openbao` as well as
+# .local/identity, or `-f deploy/compose.identity.yml -f deploy/compose.identity-openbao.yml` by hand. STIR keeps no KYC key: only an
+# AppRole that OpenBao limits to three operations. OpenBao is reached over a private network, always with TLS, never by a browser.
+services:
+  stir:
+    environment:
+      STIR_IDENTITY_KEYS: OPENBAO
+      STIR_IDENTITY_OPENBAO_ADDRESS: ${STIR_IDENTITY_OPENBAO_ADDRESS:?Set STIR_IDENTITY_OPENBAO_ADDRESS (https://...) in .env}
+      STIR_IDENTITY_OPENBAO_NAMESPACE: ${STIR_IDENTITY_OPENBAO_NAMESPACE:-}
+    secrets: [openbao_role_id, openbao_secret_id, openbao_ca]
+secrets:
+  # In place of the keyring: what is left of one used before (scripts/identity_keys.py hand-over), or an empty file. It makes nothing new.
+  identity_keyring: {file: ./.local/secrets/identity_keyring_before}
+  openbao_role_id: {file: ./.local/secrets/openbao_role_id}
+  openbao_secret_id: {file: ./.local/secrets/openbao_secret_id}
+  openbao_ca: {file: ./.local/secrets/openbao_ca}

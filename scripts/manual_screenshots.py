@@ -79,6 +79,14 @@ def community(language):
     request(base + '/credit-floor', 'PUT', {'creditFloorMinor': '-500', 'reviewBy': review, 'explanation': text['creditWhy']}, marta['accessToken'])
     request(base + '/case-review', 'PUT', {'reviewerUserIds': [rosa['user']['id'], tomas['user']['id']], 'threshold': 1, 'appealWindowHours': 72}, marta['accessToken'])
 
+    # Identity verification needs its overlay (deploy/compose.identity.yml): the manual shows its page switched on.
+    identity = base + '/identity/v1'
+    request(identity + '/operators/' + rosa['user']['id'], 'PUT', {'roles': ['KYC_REVIEWER']}, marta['accessToken'])
+    request(identity + '/operators/' + marta['user']['id'], 'PUT', {'roles': ['KYC_ADMIN']}, marta['accessToken'])
+    request(identity + '/admin/settings', 'PUT', {'enabled': True, 'automaticApproval': False, 'provider': 'INTERNAL'}, marta['accessToken'])
+    if not request(identity + '/me', token=ana['accessToken'])['available']:
+        raise SystemExit('Start the isolated stack with -f deploy/compose.identity.yml: the manual shows identity verification.')
+
     title, description, scope = text['repair']
     repair = request(base + '/listings', 'POST', {'direction': 'OFFER', 'title': title, 'description': description, 'category': 'general', 'resourceKind': 'service'}, ana['accessToken'], 201)
     bread = request(base + '/listings', 'POST', {'direction': 'OFFER', 'title': text['bread'][0], 'description': text['bread'][1], 'category': 'general', 'resourceKind': 'physical'}, ana['accessToken'], 201)
@@ -138,6 +146,7 @@ def main():
 
                 pedro, ana = person('pedro'), person('ana')
                 pedro.goto(BASE + '/stir/home'); shoot(pedro, folder / 'stir-home.jpg')
+                pedro.goto(BASE + '/stir/identity'); expect(pedro.get_by_test_id('identity-start')).to_be_visible(); shoot(pedro, folder / 'stir-identity.jpg', pedro.get_by_test_id('identity-page'))
                 pedro.goto(BASE + '/stir'); shoot(pedro, folder / 'stir-marketplace.jpg', pedro.locator('.stir-filters'))
                 pedro.goto(BASE + '/stir/new'); shoot(pedro, folder / 'stir-create.jpg')
                 pedro.goto(BASE + '/stir/listing/' + data['bread']); shoot(pedro, folder / 'stir-listing.jpg')

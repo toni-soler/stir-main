@@ -12,10 +12,11 @@ Usage: python scripts/restore.py .local/backups/<timestamp> [--yes]
 import subprocess
 import sys
 from pathlib import Path
+from compose_files import compose
 
 ROOT = Path(__file__).resolve().parents[1]
 IS_PRODUCTION = (ROOT / '.local/production').exists()
-COMPOSE = ['docker', 'compose'] + (['-f', 'compose.yml', '-f', 'compose.production.yml'] if IS_PRODUCTION else [])
+COMPOSE = compose(IS_PRODUCTION)
 VOLUME_PREFIX = 'stir-prod' if IS_PRODUCTION else 'stir-dev'
 
 def run(*args, **kwargs):
