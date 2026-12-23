@@ -2,7 +2,7 @@
   "release": "STIR 0.5.0-rc1 - governed-state effectivity boundary (release candidate)",
   "stirVersion": "0.5.0-rc1",
   "status": "RELEASE CANDIDATE 0.5.0-rc1 (STIR). Ledger integration DEV PARTIAL/BLOCKED. STIR.ES RELEASE: NOT DEPLOYED.",
-  "builtOn": "DEV VM (devstires, SSH port 12522). No build, test, image or compose work ran on the Windows workstation.",
+  "builtOn": "DEV VM. No build, test, image or compose work ran on the Windows workstation.",
   "sourceCommits": {
     "stir-main": {
       "commit": "9bb85f1c7a945c349e206d35642c5568df6a9031",
@@ -111,7 +111,7 @@
     "currentProductionFlywayVersion": "UNKNOWN"
   },
   "evidenceLocations": {
-    "devVm": "/home/stir-admin/stir-claude-runs/ (gate-RC-FINAL-20261004T183139Z, flyway-final-20261004T180157Z, frontend-final-20261004T180712Z, backend-verify-rc2-20261004T182536Z, stir-dev-rebuild-final-20261004T183428Z, audit-fault-20261004T175428Z)",
+    "devVm": "<DEV_EVIDENCE_DIR>/ (gate-RC-FINAL-20261004T183139Z, flyway-final-20261004T180157Z, frontend-final-20261004T180712Z, backend-verify-rc2-20261004T182536Z, stir-dev-rebuild-final-20261004T183428Z, audit-fault-20261004T175428Z)",
     "failedAttemptsKept": "stir-dev-rebuild-20261004T181633Z (verifier catalog-writer defect reproduced and kept as evidence)"
   },
   "ledgerIntegration": {
@@ -219,7 +219,7 @@
   },
   "releasePackage": {
     "status": "FINAL - regenerated from the exact images validated by the live DEV E2E in this phase; the earlier 2026-10-05 archive set (before the service-auth/replay/Dockerfile fixes) is SUPERSEDED and must not be used.",
-    "location": "DEV VM devstires: ~/stir-release-archives/2026-10-05-final/ (not in Git)",
+    "location": "DEV VM: <DEV_ARCHIVE_DIR>/2026-10-05-final/ (not in Git)",
     "archives": {
       "stir-core-rc.tar": {
         "sha256": "19a5dd77acc94264693e39cc5118c5dcbffbd4c20f3eadb6ce299de2f1b969f0",
