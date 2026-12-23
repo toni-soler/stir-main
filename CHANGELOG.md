@@ -1,5 +1,9 @@
 # Changelog
 
+## Identity verification overlay
+
+`deploy/compose.identity.yml` (opt-in: `touch .local/identity`) adds the isolated `identity-engine`, its internal network and the evidence volume. `initialize.py` creates the keyring; `identity_keys.py` rotates it. `backup.py` never contains identity pictures or their keys. `compose_files.py` decides the compose files for deploy, status, backup and restore. `identity_e2e.py`, `identity_browser.py`.
+
 ## Turn on your own two-step sign-in from My account
 
 The idax-shell pin moves to the release with **My account** (`/api/shell/v1/me/mfa`): anyone, the platform superuser included, turns on their own two-step sign-in, gets one-time recovery codes, and turns it off with the password and a code. The Core never forces it on a superuser, so this is how that account is protected. `scripts/account_two_step_e2e.py`.

@@ -14,15 +14,16 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from compose_files import IDENTITY, compose
 
 ROOT = Path(__file__).resolve().parents[1]
 PROD = '--prod' in sys.argv
 if PROD and not (ROOT / '.local/production').exists():
     raise SystemExit('--prod was passed but .local/production does not exist on this host - refusing.')
-COMPOSE = ['docker', 'compose'] + (['-f', 'compose.yml', '-f', 'compose.production.yml'] if PROD else [])
+COMPOSE = compose(PROD)
 # Only the images this repo actually builds from source - not postgres/minio/caddy, which are
 # pulled, versioned upstream images and are not part of "our" rollback surface.
-BUILT_SERVICES = ['shell', 'stir', 'stir-ui', 'ostris', 'ostris-ui', 'ledger', 'ledger-ui']
+BUILT_SERVICES = ['shell', 'stir', 'stir-ui', 'ostris', 'ostris-ui', 'ledger', 'ledger-ui'] + (['identity-engine'] if IDENTITY else [])
 
 def run(*args, check=True):
     return subprocess.run(args, cwd=ROOT, check=check)

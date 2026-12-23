@@ -3,6 +3,7 @@ from pathlib import Path
 import json
 import os
 import base64
+import identity_keys
 import secrets
 import shutil
 import subprocess
@@ -45,7 +46,7 @@ def main():
     secret_dir = ROOT / '.local/secrets'
     secret_dir.mkdir(parents=True, exist_ok=True)
     if os.name != 'nt': secret_dir.chmod(0o700)
-    for name in ['postgres_password', 'bootstrap_token', 'login_password', 'runtime_password', 'storage_access_key', 'storage_secret_key', 'stir_auditor_password', 'governed_verifier_password']:
+    for name in ['postgres_password', 'bootstrap_token', 'login_password', 'runtime_password', 'storage_access_key', 'storage_secret_key', 'stir_auditor_password', 'governed_verifier_password', 'identity_engine_token']:
         p = secret_dir / name
         if not p.exists(): p.write_text(secrets.token_urlsafe(36), encoding='utf-8')
         # 0644, not 0600: Docker Compose (non-Swarm) `secrets:` bind-mounts this exact host file
@@ -66,6 +67,8 @@ def main():
     mfa_key = secret_dir / 'mfa_encryption_key'
     if not mfa_key.exists(): mfa_key.write_text(base64.b64encode(secrets.token_bytes(32)).decode(), encoding='utf-8')
     if os.name != 'nt': mfa_key.chmod(0o644)
+    # Identity verification (deploy/compose.identity.yml): created whether or not it is used, generated once and kept.
+    identity_keys.ensure()
     # SMTP password for welcome emails (DEPLOYMENT.md, "Welcome email"). Created empty; the operator writes it. Kept.
     mail_password = secret_dir / 'mail_password'
     if not mail_password.exists(): mail_password.write_text('', encoding='utf-8')

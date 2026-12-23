@@ -158,6 +158,23 @@ PG=<project>-postgres-1 CLIENT_ID=<client> TENANT_ID=<workspace id> AUDIENCE=ida
 Running it again changes nothing. To stop a client, revoke its grant or credential (`idax_core.service_principal_revoke_grant`
 / `_revoke_credential`). `scripts/member_notices_e2e.py` proves the boundary on an isolated stack with Mailpit.
 
+## Identity verification
+
+Optional and off (stir-doc `IDENTITY_VERIFICATION.md`). `initialize.py` has already created its two secrets, `identity_keyring` and `identity_engine_token`. To install it:
+
+```sh
+touch .local/identity                 # deploy.py, status.py, backup.py and restore.py now include deploy/compose.identity.yml
+python scripts/deploy.py --prod
+```
+
+By hand, add `-f deploy/compose.identity.yml` after the other files. Then each community names who runs it and switches it on. Optional periods for `.env` are in `deploy/identity.env.example`.
+
+- Keep a copy of `.local/secrets/identity_keyring` off the host, **apart from the database backups**. Without it every credential is void; with it and a backup, document numbers can be guessed.
+- `backup.py` leaves identity pictures and their keys out. **Exclude the `identity_evidence` volume from host snapshots yourself.**
+- Before uninstalling, use *Delete every picture now* in each community: without the overlay nothing cleans that volume.
+- The engine needs up to 1.5 GB of memory while it works, and about 700 MB of disk.
+- Processing faces needs a legal basis and a data protection impact assessment. Do them first.
+
 ## Status
 
 `python scripts/status.py` - per-service health, disk space, Postgres/object-storage

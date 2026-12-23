@@ -1,0 +1,42 @@
+# Identity verification (stir-doc IDENTITY_VERIFICATION.md), opt-in: `touch .local/identity` and every script here adds
+# this file; by hand, `-f compose.yml [-f compose.production.yml] -f deploy/compose.identity.yml`. Without it STIR runs
+# as before and offers no verification. Even with it, each community decides whether to switch it on.
+services:
+  # The only container that ever decodes a picture of a document or a face. It can reach nothing: a network of its own
+  # with no way out, no database, no writable disk, no capability, bounded memory.
+  identity-engine:
+    logging: {driver: json-file, options: {max-size: "10m", max-file: "5"}}
+    build: ../stir-backend/identity-engine
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp:size=16m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1536m
+    memswap_limit: 1536m
+    pids_limit: 128
+    secrets: [identity_engine_token]
+    networks: [identity]
+  stir:
+    environment:
+      STIR_IDENTITY_ENABLED: "true"
+      STIR_IDENTITY_RETENTION_EVIDENCE: ${STIR_IDENTITY_RETENTION_EVIDENCE:-2h}
+      STIR_IDENTITY_RETENTION_FAILED_EVIDENCE: ${STIR_IDENTITY_RETENTION_FAILED_EVIDENCE:-0s}
+      STIR_IDENTITY_RETENTION_MANUAL_REVIEW: ${STIR_IDENTITY_RETENTION_MANUAL_REVIEW:-3d}
+      STIR_IDENTITY_RETENTION_AUDIT: ${STIR_IDENTITY_RETENTION_AUDIT:-730d}
+      STIR_IDENTITY_RETENTION_CREDENTIALS: ${STIR_IDENTITY_RETENTION_CREDENTIALS:-365d}
+      # A stand-in for an external provider, for tests and drills. STIR refuses to start with it in production.
+      STIR_IDENTITY_SIMULATOR: ${STIR_IDENTITY_SIMULATOR:-false}
+      STIR_IDENTITY_SIMULATOR_OUTCOME: ${STIR_IDENTITY_SIMULATOR_OUTCOME:-VERIFIED}
+    secrets: [identity_keyring, identity_engine_token]
+    # Encrypted pictures waiting to be processed. Never back this volume up: backup.py leaves it out, and any host-level
+    # snapshot must too (stir-doc docs/security/kyc-data-retention.md).
+    volumes: ["identity_evidence:/var/lib/stir/identity-evidence"]
+    networks: [identity]
+networks:
+  identity: {internal: true}
+volumes:
+  identity_evidence: {}
+secrets:
+  identity_keyring: {file: ./.local/secrets/identity_keyring}
+  identity_engine_token: {file: ./.local/secrets/identity_engine_token}
