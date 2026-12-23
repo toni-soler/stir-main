@@ -69,6 +69,11 @@ def main():
     if os.name != 'nt': mfa_key.chmod(0o644)
     # Identity verification (deploy/compose.identity.yml): created whether or not it is used, generated once and kept.
     identity_keys.ensure()
+    # Its keys in OpenBao (deploy/compose.identity-openbao.yml): empty until openbao_kyc.py install and the operator fill them. Kept.
+    for name in ('identity_keyring_before', 'openbao_role_id', 'openbao_secret_id', 'openbao_ca'):
+        p = secret_dir / name
+        if not p.exists(): p.write_text('', encoding='utf-8')
+        if os.name != 'nt': p.chmod(0o644)
     # SMTP password for welcome emails (DEPLOYMENT.md, "Welcome email"). Created empty; the operator writes it. Kept.
     mail_password = secret_dir / 'mail_password'
     if not mail_password.exists(): mail_password.write_text('', encoding='utf-8')

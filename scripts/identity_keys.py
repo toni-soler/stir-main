@@ -6,6 +6,8 @@ fingerprints that notice a document used twice, `signing` signs credentials. ini
   python scripts/identity_keys.py status
   python scripts/identity_keys.py rotate wrapping|fingerprint|signing     add a version and make it the active one
   python scripts/identity_keys.py retire wrapping|fingerprint|signing N   remove an old version (what it protects ends)
+  python scripts/identity_keys.py hand-over                               the keys go to OpenBao: write what is still needed to read
+                                                                          and check what this keyring made (identity_keyring_before)
 
 Restart stir afterwards. Keep a copy of the file off this host, apart from the database backups.
 """
@@ -51,6 +53,13 @@ def retire(ring, family, version):
     if ring[family]['active'] == int(version): raise SystemExit('That version is the active one: rotate first')
     if ring[family]['keys'].pop(str(version), None) is None: raise SystemExit('No such version')
 
+def hand_over(ring):
+    """Everything but the private signing keys: after this nothing here can issue a credential."""
+    before = {**ring, 'signing': {**ring['signing'], 'keys': {v: {'public': k['public']} for v, k in ring['signing']['keys'].items()}}}
+    target = PATH.with_name('identity_keyring_before')
+    target.write_text(json.dumps(before), encoding='utf-8')
+    if os.name != 'nt': target.chmod(0o644)
+
 def main():
     args = sys.argv[1:]
     if not PATH.exists(): raise SystemExit('No keyring yet: run scripts/initialize.py')
@@ -61,6 +70,9 @@ def main():
     elif args[:1] == ['retire'] and len(args) == 3 and args[1] in FAMILIES:
         retire(ring, args[1], args[2]); write(ring)
         print(f'{args[1]}: version {args[2]} removed.')
+    elif args == ['hand-over']:
+        hand_over(ring)
+        print('Written identity_keyring_before, without private signing keys. Once STIR runs with OpenBao, move identity_keyring off this host.')
     elif args != ['status']: raise SystemExit(__doc__)
     for family in FAMILIES: print(f"{family:12} active {ring[family]['active']}  versions {', '.join(sorted(ring[family]['keys'], key=int))}")
 
