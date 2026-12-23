@@ -9,6 +9,7 @@ document, a stopped engine; that a reviewer sees only what they took; that peopl
 that hostile files are refused; what requirements block; revocation, a compromised provider and erasure; and that no
 personal data is in the database, the logs or a backup.
 """
+import atexit
 import base64
 import json
 import os
@@ -34,9 +35,15 @@ def specimens(*numbers):
     out = subprocess.run(['docker', 'run', '--rm', '--network', 'none', 'stir-identity-specimens', 'python', 'specimen.py', *map(str, numbers)], check=True, stdout=subprocess.PIPE).stdout
     return {name: {part: base64.b64decode(image) for part, image in images.items()} for name, images in json.loads(out).items()}
 
+_camera = None
 def fresh(picture):
-    """A new shot of the same scene: another file, as a camera would produce."""
-    return picture + random_bytes.token_bytes(16)
+    """A new shot of the same scene: other pixels, as from a camera. Other bytes around the same ones are the same picture."""
+    global _camera
+    if _camera is None:
+        _camera = subprocess.Popen(['docker', 'run', '--rm', '-i', '--network', 'none', 'stir-identity-specimens', 'python', 'specimen.py', '--retake'], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        atexit.register(_camera.stdin.close)
+    _camera.stdin.write(base64.b64encode(picture) + b'\n'); _camera.stdin.flush()
+    return base64.b64decode(_camera.stdout.readline())
 
 def put(path, body, token, headers, expected=200, content_type='image/jpeg'):
     req = urllib.request.Request(BASE + path, data=body, method='PUT', headers={'Content-Type': content_type, 'Authorization': 'Bearer ' + token, **headers})
@@ -133,6 +140,8 @@ def main():
     assert ana.call('/me')['available'] is False
     ana.refused(503, 'IDENTITY_UNAVAILABLE', '/verifications', 'POST', {'assurance': 'IA3', 'documentType': 'ID_CARD', 'documentCountry': 'ES', 'consentVersion': CONSENT})
     ana.call('/operators/'+ana.id, 'PUT', {'roles': ['KYC_ADMIN']}, 403)
+    marta.refused(409, 'IDENTITY_REVIEWER_SEPARATE', '/operators/'+marta.id, 'PUT', {'roles': ['KYC_REVIEWER']})
+    marta.refused(409, 'IDENTITY_REVIEWER_SEPARATE', '/operators/'+rosa.id, 'PUT', {'roles': ['KYC_REVIEWER', 'KYC_ADMIN']})
     request(base+'/identity/v1/operators/'+ana.id, 'PUT', {'roles': ['KYC_ADMIN']}, admin, (401, 403, 404))
     for who, role in ((rosa, 'KYC_REVIEWER'), (tomas, 'KYC_ADMIN'), (eva, 'SECURITY_ADMIN')): marta.call('/operators/'+who.id, 'PUT', {'roles': [role]})
     settings = {'enabled': True, 'automaticApproval': True, 'provider': 'INTERNAL'}
@@ -173,6 +182,7 @@ def main():
     shot = fresh(other['selfie'])
     carla.upload(trial, 'SELFIE', shot)
     assert 'IDENTITY_PICTURE_USED' in carla.upload(trial, 'SELFIE_CHALLENGE', shot, 409)
+    assert 'IDENTITY_PICTURE_USED' in carla.upload(trial, 'SELFIE_CHALLENGE', shot + random_bytes.token_bytes(16), 409), 'other bytes, the same pixels'
     pedro_trial = pedro.start()
     assert 'IDENTITY_PICTURE_USED' in pedro.upload(pedro_trial, 'SELFIE', shot, 409)
     pedro.refused(409, 'IDENTITY_SESSION_EXPIRED', f"/verifications/{pedro_trial['id']}/submit", 'POST', {}, {'X-Identity-Session': trial['sessionToken']})

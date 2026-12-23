@@ -9,16 +9,28 @@ services:
     build: ../stir-backend/identity-engine
     restart: unless-stopped
     read_only: true
-    tmpfs: ["/tmp:size=16m,mode=1777"]
+    ipc: none                 # no /dev/shm either: there is nowhere at all to leave a picture
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1536m
+    memswap_limit: 1536m      # equal to the memory: a picture is never swapped to the host's disk
+    cpus: 2
+    ulimits: {core: 0}
+    pids_limit: 128
+    secrets: [identity_engine_token]
+    networks: [identity]
+  # While it holds a picture its memory is worth stealing: nothing of it may reach a disk (swap, core or heap dump, a temporary
+  # file), and nobody inside the container can attach to the process.
+  stir:
+    read_only: true
+    tmpfs: ["/tmp:size=64m,mode=1777,noexec,nosuid,nodev"]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     mem_limit: 1536m
     memswap_limit: 1536m
-    pids_limit: 128
-    secrets: [identity_engine_token]
-    networks: [identity]
-  stir:
+    ulimits: {core: 0}
     environment:
+      JAVA_TOOL_OPTIONS: -Xmx512m -XX:+DisableAttachMechanism -XX:-CreateCoredumpOnCrash -XX:ErrorFile=/dev/null
       STIR_IDENTITY_ENABLED: "true"
       STIR_IDENTITY_RETENTION_EVIDENCE: ${STIR_IDENTITY_RETENTION_EVIDENCE:-2h}
       STIR_IDENTITY_RETENTION_FAILED_EVIDENCE: ${STIR_IDENTITY_RETENTION_FAILED_EVIDENCE:-0s}
@@ -34,7 +46,10 @@ services:
     volumes: ["identity_evidence:/var/lib/stir/identity-evidence"]
     networks: [identity]
 networks:
-  identity: {internal: true}
+  # internal closes the way out; without an address of its own on this bridge the host cannot be reached either (its SSH could).
+  identity:
+    internal: true
+    driver_opts: {com.docker.network.bridge.inhibit_ipv4: "true"}
 volumes:
   identity_evidence: {}
 secrets:
